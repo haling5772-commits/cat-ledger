@@ -1211,12 +1211,15 @@
        ========================================================= */
     const STORAGE_KEY = 'nyang_ledger_v1';
 
-    const CAT_BREEDS = [
-      { id: 'cheese',  name: '치즈 태비', body: '#f4b464', ear: '#e08e3b', stripe: '#c97828', belly: '#fff2dc', sulkyMsg: '치즈 츄르 살 돈으로 뭘 산 거야...' },
-      { id: 'tuxedo',  name: '턱시도',   body: '#2d3142', ear: '#1f2230', stripe: '#1a1d29', belly: '#f4f5f8', sulkyMsg: '품위 있는 집사가 이러면 곤란해...' },
-      { id: 'calico',  name: '삼색이',   body: '#fff8ef', ear: '#e08b4f', stripe: '#3b3c4a', belly: '#ffffff', sulkyMsg: '흥, 나도 구석에서 안 나올 거야!' },
-      { id: 'rusblue', name: '러시안블루', body: '#7c8aa6', ear: '#5d6a85', stripe: '#687691', belly: '#b9c4d9', sulkyMsg: '조용히 반성하고 오세요...' },
-      { id: 'white',   name: '흰 고양이', body: '#f7f8fc', ear: '#ffc2d1', stripe: '#e5e7f2', belly: '#ffffff', sulkyMsg: '이거 정말 꼭 필요했던 거야...?' }
+  const CAT_BREEDS = [
+      { id: 'cheese',    name: '치즈 태비',   body: '#f4b464', ear: '#e08e3b', stripe: '#c97828', belly: '#fff2dc', sulkyMsg: '치즈 츄르 살 돈으로 뭘 산 거야...' },
+      { id: 'tuxedo',    name: '턱시도',     body: '#2d3142', ear: '#1f2230', stripe: '#1a1d29', belly: '#f4f5f8', sulkyMsg: '품위 있는 집사가 이러면 곤란해...' },
+      { id: 'calico',    name: '삼색이',     body: '#fff8ef', ear: '#e08b4f', stripe: '#3b3c4a', belly: '#ffffff', sulkyMsg: '흥, 나도 구석에서 안 나올 거야!' },
+      { id: 'rusblue',   name: '러시안블루',  body: '#7c8aa6', ear: '#5d6a85', stripe: '#687691', belly: '#b9c4d9', sulkyMsg: '조용히 반성하고 오세요...' },
+      { id: 'white',     name: '흰 고양이',   body: '#f7f8fc', ear: '#ffc2d1', stripe: '#e5e7f2', belly: '#ffffff', sulkyMsg: '이거 정말 꼭 필요했던 거야...?' },
+      { id: 'ragdoll',   name: '랙돌',       body: '#f6f1e9', ear: '#6b5548', stripe: '#856d5e', belly: '#ffffff', eyeColor: '#3d8bfd', sulkyMsg: '안아줘도 소용없어... 충동소비 미워!' },
+      { id: 'norwegian', name: '노르웨이 숲', body: '#8e857c', ear: '#d9b8b0', stripe: '#5e554d', belly: '#f9f9fb', sulkyMsg: '숲으로 돌아갈까 봐... 절약하기로 했잖아!' },
+      { id: 'mainecoon', name: '메인쿤',     body: '#a88463', ear: '#73553c', stripe: '#59402b', belly: '#f2e5d5', sulkyMsg: '덩치만 커도 상처받는다고... 쓸데없는 지출 금지!' }
     ];
 
     const EXPENSE_CATEGORIES = ['식사', '학비', '생활비', '문화비', '쓸데없는 비용'];
@@ -1458,8 +1461,17 @@
       return           { stage: 1, label: '1단계 · 아기 고양이',       pct, scale: 0.74, pos: { left: '26%', bottom: '28px' } };
     }
 
-    function buildCatSVG(breedId, mood, isDirty, isGraduated, pose = 'sit') {
+function buildCatSVG(breedId, mood, isDirty, isGraduated, pose = 'sit') {
       const b = CAT_BREEDS.find(x => x.id === breedId) || CAT_BREEDS[0];
+      const isRagdoll = breedId === 'ragdoll';
+      const isFluffy = breedId === 'norwegian' || breedId === 'mainecoon';
+      const isMaineCoon = breedId === 'mainecoon';
+
+      const eyeColor = b.eyeColor || '#1e2130';
+      const earOuter = isRagdoll ? b.ear : b.body;
+      const tailColor = isRagdoll ? b.ear : b.body;
+      const tailWidth = isFluffy ? 13 : 9.5;
+
       const dirtySpots = isDirty ? `
         <circle cx="45" cy="78" r="5" fill="#7d6e5d" opacity="0.6"/>
         <circle cx="74" cy="64" r="4" fill="#7d6e5d" opacity="0.6"/>
@@ -1467,18 +1479,41 @@
       ` : '';
       const crown = isGraduated ? `<text x="60" y="22" text-anchor="middle" font-size="18">👑</text>` : '';
 
+      // 랙돌 얼굴 바이컬러 포인트 & 삼색이 무늬 헬퍼
+      const faceMark = (cy) => {
+        if (breedId === 'calico') {
+          return `<circle cx="42" cy="${cy - 8}" r="8.5" fill="#e08b4f" opacity="0.85"/><circle cx="77" cy="${cy - 6}" r="8" fill="#3b3c4a" opacity="0.85"/>`;
+        }
+        if (isRagdoll) {
+          return `
+            <ellipse cx="44" cy="${cy - 2}" rx="11" ry="12" fill="${b.ear}" opacity="0.52"/>
+            <ellipse cx="76" cy="${cy - 2}" rx="11" ry="12" fill="${b.ear}" opacity="0.52"/>
+            <polygon points="60,${cy - 10} 51,${cy + 14} 69,${cy + 14}" fill="${b.body}" opacity="0.92"/>
+          `;
+        }
+        return '';
+      };
+
+      // 노르웨이 숲 / 메인쿤 풍성한 목 갈기
+      const fluffyMane = (topY) => isFluffy
+        ? `<path d="M34 ${topY} Q41 ${topY + 21} 51 ${topY + 15} Q60 ${topY + 24} 69 ${topY + 15} Q79 ${topY + 21} 86 ${topY} Z" fill="${b.belly}" opacity="0.95"/>`
+        : '';
+
       /* 1) 방구석 행: 등을 돌린 채 꼬리를 탁탁 흔드는 모션 */
       if (mood === 'corner') {
         return `
         <svg viewBox="0 0 120 120" width="100%" height="100%">
           <ellipse cx="60" cy="108" rx="32" ry="8" fill="rgba(0,0,0,0.28)"/>
           <g class="tail-corner">
-            <path d="M82 92 Q108 86 102 62" stroke="${b.body}" stroke-width="10" stroke-linecap="round" fill="none"/>
+            <path d="M82 92 Q108 86 102 62" stroke="${tailColor}" stroke-width="${tailWidth}" stroke-linecap="round" fill="none"/>
             <path d="M97 72 Q103 68 102 62" stroke="${b.stripe}" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.65"/>
           </g>
-          <ellipse cx="60" cy="82" rx="28" ry="25" fill="${b.body}"/>
-          <polygon points="32,46 21,30 45,35" fill="${b.body}"/>
-          <polygon points="88,46 99,30 75,35" fill="${b.body}"/>
+          <ellipse cx="60" cy="82" rx="${isFluffy ? 30 : 28}" ry="25" fill="${b.body}"/>
+          <polygon points="32,46 21,30 45,35" fill="${earOuter}"/>
+          <polygon points="88,46 99,30 75,35" fill="${earOuter}"/>
+          ${isMaineCoon ? `
+            <path d="M21 30 L15 22 M21 30 L24 23 M99 30 L105 22 M99 30 L96 23" stroke="${b.stripe}" stroke-width="2.4" stroke-linecap="round"/>
+          ` : ''}
           <circle cx="60" cy="52" r="26" fill="${b.body}"/>
           <path d="M52 30 Q60 38 68 30" stroke="${b.stripe}" stroke-width="4" fill="none" stroke-linecap="round"/>
           <path d="M46 72 Q60 78 74 72" stroke="${b.stripe}" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.6"/>
@@ -1493,33 +1528,31 @@
         return `
         <svg viewBox="0 0 120 120" width="100%" height="100%">
           <ellipse cx="60" cy="106" rx="40" ry="8" fill="rgba(0,0,0,0.26)"/>
-          <!-- 둥근 식빵 몸통 -->
           <rect x="24" y="64" width="72" height="40" rx="22" fill="${b.body}"/>
           <ellipse cx="60" cy="96" rx="26" ry="9" fill="${b.belly}" opacity="0.75"/>
-          <!-- 옆구리로 얌전히 감은 꼬리 -->
-          <path d="M93 92 Q105 98 92 103 L78 103" stroke="${b.stripe}" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.85"/>
-          <!-- 안쪽으로 말아 넣은 앞발(식빵 포인트) -->
+          <path d="M93 92 Q105 98 92 103 L78 103" stroke="${isRagdoll ? b.ear : b.stripe}" stroke-width="${isFluffy ? 10 : 7}" stroke-linecap="round" fill="none" opacity="0.88"/>
           <ellipse cx="47" cy="100" rx="9" ry="5.5" fill="${b.belly}" stroke="${b.stripe}" stroke-width="1.2" opacity="0.95"/>
           <ellipse cx="73" cy="100" rx="9" ry="5.5" fill="${b.belly}" stroke="${b.stripe}" stroke-width="1.2" opacity="0.95"/>
-          <!-- 귀 -->
-          <polygon points="33,50 28,26 49,38" fill="${b.body}"/>
-          <polygon points="87,50 92,26 71,38" fill="${b.body}"/>
-          <polygon points="35,46 31,31 45,39" fill="${b.ear}" opacity="0.75"/>
-          <polygon points="85,46 89,31 75,39" fill="${b.ear}" opacity="0.75"/>
-          <!-- 머리 -->
+          ${fluffyMane(76)}
+          <polygon points="33,50 28,26 49,38" fill="${earOuter}"/>
+          <polygon points="87,50 92,26 71,38" fill="${earOuter}"/>
+          ${isMaineCoon ? `
+            <path d="M28 26 L23 17 M28 26 L31 19 M92 26 L97 17 M92 26 L89 19" stroke="${b.stripe}" stroke-width="2.4" stroke-linecap="round"/>
+          ` : ''}
+          <polygon points="35,46 31,31 45,39" fill="${isRagdoll ? '#4a3a30' : b.ear}" opacity="0.7"/>
+          <polygon points="85,46 89,31 75,39" fill="${isRagdoll ? '#4a3a30' : b.ear}" opacity="0.7"/>
           <circle cx="60" cy="59" r="26" fill="${b.body}"/>
-          <path d="M54 36 L54 42 M60 34 L60 41 M66 36 L66 42" stroke="${b.stripe}" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-          ${breedId === 'calico' ? `<circle cx="42" cy="49" r="8" fill="#e08b4f" opacity="0.85"/><circle cx="77" cy="51" r="8" fill="#3b3c4a" opacity="0.85"/>` : ''}
-          <!-- 눈 (깜빡임 + 눈동자 추적 지원) -->
+          ${faceMark(59)}
+          <path d="M54 36 L54 42 M60 34 L60 41 M66 36 L66 42" stroke="${b.stripe}" stroke-width="3" stroke-linecap="round" opacity="${isRagdoll ? '0.35' : '0.7'}"/>
           <g class="cat-eye-blink">
             <circle cx="48" cy="58" r="6" fill="#fff" opacity="0.22"/>
             <circle cx="72" cy="58" r="6" fill="#fff" opacity="0.22"/>
             <g class="eye-pupil-group">
-              <circle class="eye-pupil-dot" cx="48" cy="58" r="4" fill="#1e2130"/>
+              <circle class="eye-pupil-dot" cx="48" cy="58" r="4" fill="${eyeColor}"/>
               <circle cx="49.5" cy="56.5" r="1.3" fill="#fff"/>
             </g>
             <g class="eye-pupil-group">
-              <circle class="eye-pupil-dot" cx="72" cy="58" r="4" fill="#1e2130"/>
+              <circle class="eye-pupil-dot" cx="72" cy="58" r="4" fill="${eyeColor}"/>
               <circle cx="73.5" cy="56.5" r="1.3" fill="#fff"/>
             </g>
           </g>
@@ -1539,16 +1572,19 @@
         <svg viewBox="0 0 120 120" width="100%" height="100%">
           <ellipse cx="60" cy="107" rx="38" ry="8" fill="rgba(0,0,0,0.26)"/>
           <rect x="26" y="68" width="68" height="37" rx="20" fill="${b.body}"/>
-          <path d="M90 94 Q104 99 88 103 L70 103" stroke="${b.stripe}" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.8"/>
+          <path d="M90 94 Q104 99 88 103 L70 103" stroke="${isRagdoll ? b.ear : b.stripe}" stroke-width="${isFluffy ? 10 : 7}" stroke-linecap="round" fill="none" opacity="0.85"/>
+          ${fluffyMane(78)}
           <g class="doze-head">
-            <polygon points="32,54 24,33 48,42" fill="${b.body}"/>
-            <polygon points="88,54 96,33 72,42" fill="${b.body}"/>
-            <polygon points="35,50 29,37 45,43" fill="${b.ear}" opacity="0.7"/>
-            <polygon points="85,50 91,37 75,43" fill="${b.ear}" opacity="0.7"/>
+            <polygon points="32,54 24,33 48,42" fill="${earOuter}"/>
+            <polygon points="88,54 96,33 72,42" fill="${earOuter}"/>
+            ${isMaineCoon ? `
+              <path d="M24 33 L18 25 M24 33 L27 26 M96 33 L102 25 M96 33 L93 26" stroke="${b.stripe}" stroke-width="2.4" stroke-linecap="round"/>
+            ` : ''}
+            <polygon points="35,50 29,37 45,43" fill="${isRagdoll ? '#4a3a30' : b.ear}" opacity="0.7"/>
+            <polygon points="85,50 91,37 75,43" fill="${isRagdoll ? '#4a3a30' : b.ear}" opacity="0.7"/>
             <circle cx="60" cy="62" r="26" fill="${b.body}"/>
-            <path d="M54 39 L54 45 M60 37 L60 44 M66 39 L66 45" stroke="${b.stripe}" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-            ${breedId === 'calico' ? `<circle cx="42" cy="52" r="8" fill="#e08b4f" opacity="0.85"/><circle cx="77" cy="54" r="8" fill="#3b3c4a" opacity="0.85"/>` : ''}
-            <!-- 감긴 눈 (u u) -->
+            ${faceMark(62)}
+            <path d="M54 39 L54 45 M60 37 L60 44 M66 39 L66 45" stroke="${b.stripe}" stroke-width="3" stroke-linecap="round" opacity="${isRagdoll ? '0.35' : '0.7'}"/>
             <path d="M43 62 Q48 67 53 62" stroke="#1e2130" stroke-width="2.6" fill="none" stroke-linecap="round"/>
             <path d="M67 62 Q72 67 77 62" stroke="#1e2130" stroke-width="2.6" fill="none" stroke-linecap="round"/>
             <ellipse cx="40" cy="68" rx="5" ry="3" fill="#ff9eb5" opacity="0.55"/>
@@ -1556,7 +1592,6 @@
             <polygon points="58,66 62,66 60,69" fill="#ff8fab"/>
             <circle cx="60" cy="73" r="2.2" fill="#1e2130" opacity="0.65"/>
           </g>
-          <!-- 떠오르는 Zzz -->
           <text class="zzz-1" x="82" y="42" font-size="11" font-weight="700" fill="#ffe599">z</text>
           <text class="zzz-2" x="90" y="34" font-size="14" font-weight="700" fill="#c5b4ff">Z</text>
           <text class="zzz-3" x="98" y="25" font-size="16" font-weight="700" fill="#9cd4ff">Z</text>
@@ -1571,20 +1606,26 @@
       const earRight = isSulky ? '96,48 104,38 80,36' : '88,44 94,18 72,32';
       const tailClass = isSulky ? 'tail-sulky' : 'tail-happy';
 
+      const maineTuftsSit = isMaineCoon
+        ? (isSulky
+          ? `<path d="M16 38 L10 34 M16 38 L13 42 M104 38 L110 34 M104 38 L107 42" stroke="${b.stripe}" stroke-width="2.3" stroke-linecap="round"/>`
+          : `<path d="M26 18 L21 9 M26 18 L29 11 M94 18 L99 9 M94 18 L91 11" stroke="${b.stripe}" stroke-width="2.4" stroke-linecap="round"/>`)
+        : '';
+
       const eyes = isSulky
         ? `<path d="M44 52 L53 55" stroke="#1e2130" stroke-width="3" stroke-linecap="round"/>
            <path d="M76 52 L67 55" stroke="#1e2130" stroke-width="3" stroke-linecap="round"/>
-           <g class="eye-pupil-group"><circle cx="48" cy="57" r="2.9" fill="#1e2130"/></g>
-           <g class="eye-pupil-group"><circle cx="72" cy="57" r="2.9" fill="#1e2130"/></g>`
+           <g class="eye-pupil-group"><circle cx="48" cy="57" r="2.9" fill="${eyeColor}"/></g>
+           <g class="eye-pupil-group"><circle cx="72" cy="57" r="2.9" fill="${eyeColor}"/></g>`
         : `<g class="cat-eye-blink">
              <circle cx="48" cy="53" r="6.2" fill="#fff" opacity="0.22"/>
              <circle cx="72" cy="53" r="6.2" fill="#fff" opacity="0.22"/>
              <g class="eye-pupil-group">
-               <circle class="eye-pupil-dot" cx="48" cy="53" r="4.2" fill="#1e2130"/>
+               <circle class="eye-pupil-dot" cx="48" cy="53" r="4.2" fill="${eyeColor}"/>
                <circle cx="49.5" cy="51.5" r="1.4" fill="#fff"/>
              </g>
              <g class="eye-pupil-group">
-               <circle class="eye-pupil-dot" cx="72" cy="53" r="4.2" fill="#1e2130"/>
+               <circle class="eye-pupil-dot" cx="72" cy="53" r="4.2" fill="${eyeColor}"/>
                <circle cx="73.5" cy="51.5" r="1.4" fill="#fff"/>
              </g>
            </g>`;
@@ -1597,19 +1638,21 @@
       <svg viewBox="0 0 120 120" width="100%" height="100%">
         <ellipse cx="60" cy="108" rx="32" ry="8" fill="rgba(0,0,0,0.28)"/>
         <g class="${tailClass}">
-          <path d="M84 94 Q108 86 102 64" stroke="${b.body}" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <path d="M84 94 Q108 86 102 64" stroke="${tailColor}" stroke-width="${tailWidth}" stroke-linecap="round" fill="none"/>
         </g>
-        <ellipse cx="60" cy="84" rx="26" ry="23" fill="${b.body}"/>
+        <ellipse cx="60" cy="84" rx="${isFluffy ? 28 : 26}" ry="23" fill="${b.body}"/>
         <ellipse cx="60" cy="88" rx="15" ry="15" fill="${b.belly}" opacity="0.9"/>
+        ${fluffyMane(73)}
         <ellipse cx="47" cy="103" rx="8" ry="5" fill="${b.belly}"/>
         <ellipse cx="73" cy="103" rx="8" ry="5" fill="${b.belly}"/>
-        <polygon points="${earLeft}" fill="${b.body}"/>
-        <polygon points="${earRight}" fill="${b.body}"/>
-        ${!isSulky ? `<polygon points="34,40 30,24 44,33" fill="${b.ear}" opacity="0.75"/>
-                      <polygon points="86,40 90,24 76,33" fill="${b.ear}" opacity="0.75"/>` : ''}
+        <polygon points="${earLeft}" fill="${earOuter}"/>
+        <polygon points="${earRight}" fill="${earOuter}"/>
+        ${maineTuftsSit}
+        ${!isSulky ? `<polygon points="34,40 30,24 44,33" fill="${isRagdoll ? '#4a3a30' : b.ear}" opacity="0.72"/>
+                      <polygon points="86,40 90,24 76,33" fill="${isRagdoll ? '#4a3a30' : b.ear}" opacity="0.72"/>` : ''}
         <circle cx="60" cy="54" r="27" fill="${b.body}"/>
-        <path d="M54 30 L54 37 M60 28 L60 36 M66 30 L66 37" stroke="${b.stripe}" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-        ${breedId === 'calico' ? `<circle cx="42" cy="44" r="9" fill="#e08b4f" opacity="0.85"/><circle cx="77" cy="46" r="8" fill="#3b3c4a" opacity="0.85"/>` : ''}
+        ${faceMark(54)}
+        <path d="M54 30 L54 37 M60 28 L60 36 M66 30 L66 37" stroke="${b.stripe}" stroke-width="3" stroke-linecap="round" opacity="${isRagdoll ? '0.35' : '0.7'}"/>
         <ellipse cx="40" cy="60" rx="5" ry="3" fill="#ff9eb5" opacity="0.55"/>
         <ellipse cx="80" cy="60" rx="5" ry="3" fill="#ff9eb5" opacity="0.55"/>
         ${eyes}
@@ -1620,7 +1663,6 @@
         ${crown}
       </svg>`;
     }
-
     /* 방 꾸미기 소품 SVG 빌더 */
     function buildRoomPropsHTML(equippedProps) {
       let html = '';
