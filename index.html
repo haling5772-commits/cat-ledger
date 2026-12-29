@@ -1404,17 +1404,94 @@
       return tex;
     }
 
+/* =========================================================
+       index-3d.html의 `makeFurTexture` ~ `build3DCat` 함수 전체를
+       아래 코드로 교체하세요. (멀티 레이어 3D 쉘 퍼 렌더링)
+       ========================================================= */
+
+    const _furShellAlphaCache = {};
+
+    function getFurShellAlphaMaps(layerCount, repeatVal = 3) {
+      const key = `${layerCount}_${repeatVal}`;
+      if (_furShellAlphaCache[key]) return _furShellAlphaCache[key];
+
+      const size = 256;
+      const strandCount = 6200;
+      const strands = [];
+      // 결정적 난수 (매 프레임/재생성 시 동일한 털 패턴 유지)
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < strandCount; i++) {
+        strands.push({
+          x: rand() * size,
+          y: rand() * size,
+          // 일부 털은 더 길게 뻗어 복슬복슬한 실루엣 형성
+          maxH: Math.pow(rand(), 0.62),
+          r: 1.55 + rand() * 1.45,
+          driftX: (rand() - 0.5) * 4.2,
+          driftY: 2.2 + rand() * 4.5
+        });
+      }
+
+      const maps = [];
+      for (let l = 1; l <= layerCount; l++) {
+        const h = l / layerCount;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, size, size);
+
+        for (let i = 0; i < strandCount; i++) {
+          const s = strands[i];
+          if (s.maxH < h) continue;
+
+          const progress = h / Math.max(0.01, s.maxH);
+          const rad = Math.max(0.55, s.r * (1 - progress * 0.68));
+          const px = (s.x + s.driftX * h + size) % size;
+          const py = (s.y + s.driftY * h + size) % size;
+
+          const bright = Math.round(185 + (1 - progress) * 70);
+          ctx.fillStyle = `rgb(${bright},${bright},${bright})`;
+
+          // 타일링 경계 이음새 방지 래핑 드로잉
+          for (let ox = -size; ox <= size; ox += size) {
+            if (px + ox < -rad || px + ox > size + rad) continue;
+            for (let oy = -size; oy <= size; oy += size) {
+              if (py + oy < -rad || py + oy > size + rad) continue;
+              ctx.beginPath();
+              ctx.arc(px + ox, py + oy, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatVal, repeatVal);
+        maps.push(tex);
+      }
+
+      _furShellAlphaCache[key] = maps;
+      return maps;
+    }
+
     function makeFurTexture(breed) {
       const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
+      c.width = 256;
+      c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = breed.body;
       ctx.fillRect(0, 0, 256, 256);
 
-      // 품종별 패턴
       if (breed.id === 'cheese' || breed.id === 'mainecoon' || breed.id === 'norwegian') {
         ctx.strokeStyle = breed.stripe;
-        ctx.globalAlpha = 0.36;
+        ctx.globalAlpha = 0.38;
         ctx.lineWidth = 10;
         for (let y = 16; y < 256; y += 28) {
           ctx.beginPath();
@@ -1423,7 +1500,7 @@
           ctx.stroke();
         }
       } else if (breed.id === 'calico') {
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = 0.88;
         ctx.fillStyle = '#de874a';
         ctx.beginPath(); ctx.ellipse(70, 90, 52, 38, 0.3, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.ellipse(200, 180, 44, 34, -0.4, 0, Math.PI * 2); ctx.fill();
@@ -1431,7 +1508,6 @@
         ctx.beginPath(); ctx.ellipse(185, 72, 46, 36, -0.2, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.ellipse(78, 200, 40, 30, 0.2, 0, Math.PI * 2); ctx.fill();
       } else if (breed.id === 'ragdoll') {
-        // 부드러운 크림 그라데이션 & 포인트 음영
         const grd = ctx.createLinearGradient(0, 0, 0, 256);
         grd.addColorStop(0, '#e3d5c5');
         grd.addColorStop(0.5, '#f5efe7');
@@ -1440,175 +1516,301 @@
         ctx.fillRect(0, 0, 256, 256);
       }
 
-      // 미세한 보송보송 털 결 노이즈
-      ctx.globalAlpha = 0.14;
-      for (let i = 0; i < 1600; i++) {
+      // 촘촘한 하층 속털 결
+      ctx.globalAlpha = 0.20;
+      for (let i = 0; i < 2400; i++) {
         const x = Math.random() * 256;
         const y = Math.random() * 256;
-        ctx.strokeStyle = Math.random() < 0.5 ? '#ffffff' : breed.stripe;
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = Math.random() < 0.55 ? '#ffffff' : breed.stripe;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + (Math.random() - 0.5) * 4, y + 5 + Math.random() * 4);
+        ctx.lineTo(x + (Math.random() - 0.5) * 4, y + 5 + Math.random() * 5);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.encoding = THREE.sRGBEncoding;
       return tex;
     }
 
-    function makeCapsuleMesh(radius, length, mat) {
-      if (THREE.CapsuleGeometry) {
-        return new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 8, 16), mat);
+    function makeFurBumpMap() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3200; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const v = Math.floor(90 + Math.random() * 140);
+        ctx.strokeStyle = `rgb(${v},${v},${v})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 3, y + 6 + Math.random() * 6);
+        ctx.stroke();
       }
-      const g = new THREE.Group();
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 14), mat);
-      const s1 = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 12), mat);
-      s1.position.y = length / 2;
-      const s2 = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 12), mat);
-      s2.position.y = -length / 2;
-      g.add(cyl, s1, s2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    const _sharedFurBump = makeFurBumpMap();
+
+    function createFurMaterialSet(baseOptions, layerCount, repeatVal = 3) {
+      const alphaMaps = getFurShellAlphaMaps(layerCount, repeatVal);
+      const baseColor = new THREE.Color(baseOptions.color !== undefined ? baseOptions.color : 0xffffff);
+
+      // 속털(베이스): 뿌리 쪽 음영을 살짝 어둡게 처리해 입체감 강화
+      const underMat = new THREE.MeshStandardMaterial({
+        map: baseOptions.map || null,
+        color: baseColor.clone().multiplyScalar(0.84),
+        bumpMap: _sharedFurBump,
+        bumpScale: 0.015,
+        roughness: 0.96,
+        metalness: 0.0
+      });
+
+      // 바깥쪽 쉘 레이어들: 뿌리(어두움) -> 끝털(밝고 보송한 역광감)
+      const shellMats = alphaMaps.map((alphaMap, idx) => {
+        const h = (idx + 1) / layerCount;
+        const shade = 0.86 + h * 0.24;
+        const col = baseColor.clone().multiplyScalar(shade);
+        return new THREE.MeshStandardMaterial({
+          map: baseOptions.map || null,
+          color: col,
+          alphaMap: alphaMap,
+          alphaTest: 0.40,
+          roughness: 0.98,
+          metalness: 0.0,
+          side: THREE.DoubleSide
+        });
+      });
+
+      return { underMat, shellMats, layerCount };
+    }
+
+    function createExtrudedShellGeo(baseGeo, offset, droopY, backCombZ) {
+      const g = baseGeo.clone();
+      const pos = g.attributes.position;
+      const norm = g.attributes.normal;
+      for (let i = 0; i < pos.count; i++) {
+        const nx = norm.getX(i);
+        const ny = norm.getY(i);
+        const nz = norm.getZ(i);
+        pos.setXYZ(
+          i,
+          pos.getX(i) + nx * offset,
+          pos.getY(i) + ny * offset - droopY,
+          pos.getZ(i) + nz * offset - backCombZ
+        );
+      }
+      pos.needsUpdate = true;
       return g;
     }
 
-    /* --- 3D 관절 고양이 생성기 (부드럽고 유기적인 체형 + 6마디 꼬리 + 움직이는 눈꺼풀/귀) --- */
+    function makeFluffyPart(rawGeo, scaleVec, matSet, furLen, droopFactor = 0.28, combZ = 0.08) {
+      const group = new THREE.Group();
+      const baseGeo = rawGeo.clone();
+      if (scaleVec) baseGeo.scale(scaleVec[0], scaleVec[1], scaleVec[2]);
+      baseGeo.computeVertexNormals();
+
+      const core = new THREE.Mesh(baseGeo, matSet.underMat);
+      core.castShadow = true;
+      core.receiveShadow = true;
+      group.add(core);
+
+      const n = matSet.layerCount;
+      for (let i = 0; i < n; i++) {
+        const h = (i + 1) / n;
+        const shellGeo = createExtrudedShellGeo(
+          baseGeo,
+          h * furLen,
+          h * h * furLen * droopFactor,
+          h * h * furLen * combZ
+        );
+        const shell = new THREE.Mesh(shellGeo, matSet.shellMats[i]);
+        shell.userData.isFurShell = true;
+        // 최외곽 몇 겹만 그림자 수신/투사해 성능과 부드러움 균형 유지
+        shell.castShadow = (i === Math.floor(n / 2));
+        shell.receiveShadow = true;
+        group.add(shell);
+      }
+      return group;
+    }
+
+    function makeCapsuleGeo(radius, length) {
+      if (THREE.CapsuleGeometry) {
+        return new THREE.CapsuleGeometry(radius, length, 8, 16);
+      }
+      return new THREE.CylinderGeometry(radius, radius * 0.92, length + radius * 1.4, 14, 4);
+    }
+
+    function makeCapsuleMesh(radius, length, mat) {
+      return new THREE.Mesh(makeCapsuleGeo(radius, length), mat);
+    }
+
+    /* --- 3D 복슬복슬한 털이 구현된 관절 고양이 생성기 --- */
     function build3DCat(breedId, isGraduated = false) {
       const b = CAT_BREEDS.find(x => x.id === breedId) || CAT_BREEDS[0];
       const isRagdoll = breedId === 'ragdoll';
-      const isFluffy = breedId === 'norwegian' || breedId === 'mainecoon' || isRagdoll;
+      const isLongHair = breedId === 'norwegian' || breedId === 'mainecoon' || isRagdoll;
       const isMaine = breedId === 'mainecoon';
 
+      // 장모종은 더 두껍고 풍성한 8겹 쉘, 단모종은 보송한 벨벳 6겹 쉘 (졸업 배경 고양이는 경량 3겹)
+      const layers = isGraduated ? 3 : (isLongHair ? 8 : 6);
+      const bodyFurLen = isLongHair ? 0.068 : 0.036;
+      const headFurLen = isLongHair ? 0.048 : 0.026;
+      const tailFurLen = isLongHair ? 0.088 : 0.044;
+
       const furTex = makeFurTexture(b);
-      const bodyMat = new THREE.MeshStandardMaterial({ map: furTex, roughness: 0.88, metalness: 0.02 });
-      const bellyMat = new THREE.MeshStandardMaterial({ color: b.belly, roughness: 0.9, metalness: 0.01 });
-      const pointMat = new THREE.MeshStandardMaterial({ color: isRagdoll ? b.ear : b.body, roughness: 0.86, metalness: 0.02 });
+      const bodyFurSet  = createFurMaterialSet({ map: furTex, color: 0xffffff }, layers, 3);
+      const bellyFurSet = createFurMaterialSet({ color: b.belly }, layers, 3);
+      const pointFurSet = createFurMaterialSet({ color: isRagdoll ? b.ear : b.body, map: isRagdoll ? null : furTex }, layers, 3);
+      const maskFurSet  = createFurMaterialSet({ color: '#786153' }, Math.max(3, layers - 2), 3);
+
       const innerEarMat = new THREE.MeshStandardMaterial({ color: isRagdoll ? '#57433a' : '#f2b8c6', roughness: 0.9 });
-      const pawMat = new THREE.MeshStandardMaterial({ color: (isRagdoll || breedId === 'tuxedo') ? '#ffffff' : b.belly, roughness: 0.9 });
-      const noseMat = new THREE.MeshStandardMaterial({ color: b.nose, roughness: 0.45 });
-      const lidMat = new THREE.MeshStandardMaterial({ color: isRagdoll ? '#9c8678' : b.body, roughness: 0.85 });
+      const pawMat = new THREE.MeshStandardMaterial({ color: (isRagdoll || breedId === 'tuxedo') ? '#ffffff' : b.belly, roughness: 0.92, bumpMap: _sharedFurBump, bumpScale: 0.008 });
+      const noseMat = new THREE.MeshStandardMaterial({ color: b.nose, roughness: 0.42 });
+      const lidMat = new THREE.MeshStandardMaterial({ color: isRagdoll ? '#9c8678' : b.body, roughness: 0.88, bumpMap: _sharedFurBump, bumpScale: 0.008 });
 
       const root = new THREE.Group();
       root.userData.interactiveType = 'cat';
 
-      // 몸통 피벗 (숨쉬기 · 식빵 · 걷기 바운스)
+      // 몸통 피벗
       const bodyPivot = new THREE.Group();
       bodyPivot.position.set(0, 0.56, 0);
       root.add(bodyPivot);
 
-      // 메인 토르소 (부드럽게 둥근 고양이 몸통)
-      const torso = new THREE.Mesh(new THREE.SphereGeometry(0.46, 26, 20), bodyMat);
-      torso.scale.set(0.84, 0.82, 1.24);
-      torso.castShadow = true;
-      torso.receiveShadow = true;
+      // 메인 복슬복슬 몸통
+      const torso = makeFluffyPart(new THREE.SphereGeometry(0.46, 26, 20), [0.84, 0.82, 1.24], bodyFurSet, bodyFurLen, 0.35, 0.14);
       bodyPivot.add(torso);
 
       // 포근한 가슴/배 털
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 16), bellyMat);
+      const chest = makeFluffyPart(new THREE.SphereGeometry(0.34, 20, 16), [0.88, 0.92, 0.72], bellyFurSet, bodyFurLen * 1.15, 0.42, -0.05);
       chest.position.set(0, -0.02, 0.34);
-      chest.scale.set(0.88, 0.92, 0.72);
-      chest.castShadow = true;
       bodyPivot.add(chest);
 
-      // 엉덩이 볼륨
-      const rump = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), bodyMat);
+      // 복실한 엉덩이
+      const rump = makeFluffyPart(new THREE.SphereGeometry(0.41, 22, 18), [0.92, 0.88, 0.96], bodyFurSet, bodyFurLen * 1.05, 0.32, 0.18);
       rump.position.set(0, -0.04, -0.26);
-      rump.scale.set(0.92, 0.88, 0.96);
-      rump.castShadow = true;
       bodyPivot.add(rump);
 
-      // 풍성한 목 갈기 (랙돌/노르웨이 숲/메인쿤)
-      if (isFluffy) {
+      // 장모종 풍성한 목 갈기 (랙돌/노르웨이 숲/메인쿤)
+      if (isLongHair) {
         const ruffGroup = new THREE.Group();
-        ruffGroup.position.set(0, 0.24, 0.38);
+        ruffGroup.position.set(0, 0.23, 0.39);
         for (let i = -2; i <= 2; i++) {
-          const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.16 - Math.abs(i) * 0.015, 14, 12), bellyMat);
-          tuft.position.set(i * 0.11, -Math.abs(i) * 0.02, 0.06 - Math.abs(i) * 0.04);
-          tuft.scale.set(1.0, 1.15, 0.8);
+          const tuft = makeFluffyPart(
+            new THREE.SphereGeometry(0.155 - Math.abs(i) * 0.014, 14, 12),
+            [1.0, 1.18, 0.78],
+            bellyFurSet,
+            bodyFurLen * 1.1,
+            0.55,
+            0.0
+          );
+          tuft.position.set(i * 0.11, -Math.abs(i) * 0.02, 0.05 - Math.abs(i) * 0.04);
           ruffGroup.add(tuft);
         }
         bodyPivot.add(ruffGroup);
       }
 
-      // ===== 머리 그룹 (3축 자유 회전 · 시선 추적 · 쓰다듬기 기울임) =====
+      // ===== 머리 그룹 =====
       const headPivot = new THREE.Group();
       headPivot.position.set(0, 0.44, 0.38);
       bodyPivot.add(headPivot);
 
-      const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.35, 28, 22), bodyMat);
-      cranium.scale.set(1.08, 0.95, 0.98);
-      cranium.castShadow = true;
+      const cranium = makeFluffyPart(new THREE.SphereGeometry(0.345, 28, 22), [1.08, 0.95, 0.98], bodyFurSet, headFurLen, 0.25, 0.12);
       headPivot.add(cranium);
+
+      // 양쪽 볼 복실한 털(치크 터프트)
+      [-1, 1].forEach(side => {
+        const cheekFluff = makeFluffyPart(
+          new THREE.SphereGeometry(0.16, 16, 12),
+          [1.15, 0.85, 0.75],
+          isLongHair ? bellyFurSet : bodyFurSet,
+          headFurLen * 1.15,
+          0.35,
+          0.1
+        );
+        cheekFluff.position.set(side * 0.24, -0.06, 0.12);
+        headPivot.add(cheekFluff);
+      });
 
       // 랙돌 바이컬러 마스크 포인트
       if (isRagdoll) {
-        const maskMat = new THREE.MeshStandardMaterial({ color: '#786153', roughness: 0.88 });
         [-1, 1].forEach(side => {
-          const m = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 14), maskMat);
-          m.position.set(side * 0.17, 0.02, 0.19);
-          m.scale.set(0.92, 0.88, 0.65);
+          const m = makeFluffyPart(new THREE.SphereGeometry(0.19, 18, 14), [0.92, 0.88, 0.65], maskFurSet, headFurLen * 0.75, 0.2, 0.05);
+          m.position.set(side * 0.17, 0.02, 0.20);
           headPivot.add(m);
         });
-        // 가운데 흰 V자 브레이즈
-        const blaze = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 12), bellyMat);
-        blaze.position.set(0, -0.02, 0.31);
+        const blaze = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.27, 12), bellyFurSet.underMat);
+        blaze.position.set(0, -0.02, 0.325);
         blaze.rotation.x = 0.25;
         blaze.scale.set(0.9, 1.0, 0.4);
         headPivot.add(blaze);
       }
 
-      // 뽕주둥이 (양쪽 볼살 + 턱)
+      // 뽕주둥이 (털에 파묻히지 않도록 앞으로 살짝 배치)
       [-1, 1].forEach(side => {
-        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), bellyMat);
-        cheek.position.set(side * 0.085, -0.08, 0.30);
-        cheek.scale.set(1.05, 0.88, 0.85);
+        const cheek = makeFluffyPart(new THREE.SphereGeometry(0.105, 16, 12), [1.05, 0.88, 0.85], bellyFurSet, headFurLen * 0.55, 0.15, 0);
+        cheek.position.set(side * 0.085, -0.08, 0.315);
         headPivot.add(cheek);
       });
-      const chin = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), bellyMat);
-      chin.position.set(0, -0.15, 0.27);
+      const chin = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), bellyFurSet.underMat);
+      chin.position.set(0, -0.15, 0.285);
       chin.scale.set(1.05, 0.72, 0.85);
       headPivot.add(chin);
 
-      // 귀여운 분홍/다크 코
+      // 코
       const nose = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), noseMat);
-      nose.position.set(0, -0.045, 0.375);
+      nose.position.set(0, -0.045, 0.392);
       nose.scale.set(1.15, 0.82, 0.75);
       headPivot.add(nose);
 
-      // 수염 (좌우 3가닥씩)
-      const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xf0ece6, transparent: true, opacity: 0.75 });
+      // 수염
+      const whiskerMat = new THREE.MeshBasicMaterial({ color: 0xf4f0ea, transparent: true, opacity: 0.78 });
       [-1, 1].forEach(side => {
         for (let w = -1; w <= 1; w++) {
-          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0015, 0.34, 5), whiskerMat);
-          wh.position.set(side * 0.23, -0.075 + w * 0.025, 0.31);
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0015, 0.36, 5), whiskerMat);
+          wh.position.set(side * 0.24, -0.075 + w * 0.025, 0.325);
           wh.rotation.z = side * (Math.PI / 2 - 0.14 * w);
           wh.rotation.y = -side * 0.22;
           headPivot.add(wh);
         }
       });
 
-      // ===== 양쪽 귀 (머리뼈 관절 피벗 → 만지면 뒤로 자연스럽게 젖힘!) =====
+      // ===== 양쪽 귀 (뒷면 보송한 털 + 귓속 솜털 + 메인쿤 붓털) =====
       function buildEar(side) {
         const earPivot = new THREE.Group();
-        earPivot.position.set(side * 0.22, 0.24, 0.02);
+        earPivot.position.set(side * 0.22, 0.25, 0.02);
         earPivot.rotation.z = -side * 0.22;
         earPivot.rotation.x = 0.06;
 
-        const outer = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.32, 16), pointMat);
+        const outer = makeFluffyPart(new THREE.ConeGeometry(0.145, 0.32, 16), [0.95, 1.0, 0.62], pointFurSet, headFurLen * 0.85, 0.1, 0.1);
         outer.position.set(0, 0.13, 0);
-        outer.scale.set(0.95, 1.0, 0.62);
-        outer.castShadow = true;
         earPivot.add(outer);
 
         const inner = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 14), innerEarMat);
-        inner.position.set(0, 0.11, 0.032);
+        inner.position.set(0, 0.11, 0.038);
         inner.scale.set(0.88, 0.92, 0.36);
         earPivot.add(inner);
 
+        // 장모종 귓속 하얀 솜털
+        if (isLongHair) {
+          const earFluff = makeFluffyPart(new THREE.SphereGeometry(0.065, 10, 8), [0.85, 1.25, 0.5], bellyFurSet, 0.032, 0.1, 0);
+          earFluff.position.set(-side * 0.025, 0.07, 0.052);
+          earPivot.add(earFluff);
+        }
+
         if (isMaine) {
-          const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.11, 8), new THREE.MeshStandardMaterial({ color: b.stripe, roughness: 0.9 }));
-          tuft.position.set(0, 0.31, 0);
+          const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.115, 8), new THREE.MeshStandardMaterial({ color: b.stripe, roughness: 0.9 }));
+          tuft.position.set(0, 0.32, 0);
           earPivot.add(tuft);
         }
         return earPivot;
@@ -1617,13 +1819,12 @@
       const rightEarPivot = buildEar(1);
       headPivot.add(leftEarPivot, rightEarPivot);
 
-      // ===== 양쪽 3D 눈 (유리알 홍채 + 움직이는 동공 + 상/하 실사형 눈꺼풀 껍질) =====
+      // ===== 양쪽 3D 눈 (털 밖으로 깔끔하게 또렷이 보이도록 z 위치 미세 보정) =====
       function buildEye(side) {
         const eyeSocket = new THREE.Group();
-        eyeSocket.position.set(side * 0.145, 0.045, 0.295);
+        eyeSocket.position.set(side * 0.148, 0.048, 0.312);
         eyeSocket.rotation.y = side * 0.26;
 
-        // 안구 (시선 추적용 회전 그룹)
         const eyeballGroup = new THREE.Group();
         const sclera = new THREE.Mesh(
           new THREE.SphereGeometry(0.072, 20, 16),
@@ -1631,7 +1832,6 @@
         );
         eyeballGroup.add(sclera);
 
-        // 동공 (세로로 살짝 긴 고양이 동공)
         const pupil = new THREE.Mesh(
           new THREE.SphereGeometry(0.046, 16, 12),
           new THREE.MeshStandardMaterial({ color: 0x0b0d14, roughness: 0.06 })
@@ -1640,7 +1840,6 @@
         pupil.scale.set(0.76, 1.06, 0.72);
         eyeballGroup.add(pupil);
 
-        // 반짝이는 흰 캐치라이트
         const catchlight = new THREE.Mesh(
           new THREE.SphereGeometry(0.016, 10, 8),
           new THREE.MeshBasicMaterial({ color: 0xffffff })
@@ -1649,25 +1848,18 @@
         eyeballGroup.add(catchlight);
         eyeSocket.add(eyeballGroup);
 
-        // 상단 3D 눈꺼풀 (반구형 껍질 — 내려오며 눈을 감음)
         const upperLidPivot = new THREE.Group();
-        const upperLidGeo = new THREE.SphereGeometry(0.0785, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
-        const upperLid = new THREE.Mesh(upperLidGeo, lidMat);
-        upperLidPivot.add(upperLid);
-        // 눈꺼풀 테두리 속눈썹 라인
-        const lashGeo = new THREE.TorusGeometry(0.078, 0.006, 8, 20, Math.PI);
-        const lash = new THREE.Mesh(lashGeo, new THREE.MeshBasicMaterial({ color: 0x2a1f1a }));
+        const upperLidGeo = new THREE.SphereGeometry(0.079, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
+        upperLidPivot.add(new THREE.Mesh(upperLidGeo, lidMat));
+        const lash = new THREE.Mesh(new THREE.TorusGeometry(0.0785, 0.006, 8, 20, Math.PI), new THREE.MeshBasicMaterial({ color: 0x2a1f1a }));
         lash.rotation.x = Math.PI / 2;
         upperLidPivot.add(lash);
-        // 열려있을 때 뒤로 젖혀진 각도
         upperLidPivot.rotation.x = -Math.PI * 0.48;
         eyeSocket.add(upperLidPivot);
 
-        // 하단 3D 눈꺼풀 (쓰다듬을 때 살짝 올라와 눈웃음 형성!)
         const lowerLidPivot = new THREE.Group();
-        const lowerLidGeo = new THREE.SphereGeometry(0.078, 20, 12, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48);
-        const lowerLid = new THREE.Mesh(lowerLidGeo, lidMat);
-        lowerLidPivot.add(lowerLid);
+        const lowerLidGeo = new THREE.SphereGeometry(0.0785, 20, 12, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48);
+        lowerLidPivot.add(new THREE.Mesh(lowerLidGeo, lidMat));
         lowerLidPivot.rotation.x = Math.PI * 0.45;
         eyeSocket.add(lowerLidPivot);
 
@@ -1680,28 +1872,33 @@
       // 성묘 졸업 왕관
       const crownGroup = new THREE.Group();
       const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.25, metalness: 0.65, emissive: 0x553b00, emissiveIntensity: 0.35 });
-      const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.06, 12), crownMat);
-      crownGroup.add(crownBase);
+      crownGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.06, 12), crownMat));
       for (let i = 0; i < 5; i++) {
         const ang = (i / 5) * Math.PI * 2;
         const spike = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.08, 6), crownMat);
         spike.position.set(Math.cos(ang) * 0.088, 0.06, Math.sin(ang) * 0.088);
         crownGroup.add(spike);
       }
-      crownGroup.position.set(0, 0.38, 0.02);
+      crownGroup.position.set(0, 0.41, 0.02);
       crownGroup.visible = isGraduated;
       headPivot.add(crownGroup);
 
-      // ===== 4개의 관절 다리 & 발 =====
+      // ===== 4개의 복슬복슬한 관절 다리 =====
       function buildLeg(x, y, z, isFront) {
         const legPivot = new THREE.Group();
         legPivot.position.set(x, y, z);
-        const upper = makeCapsuleMesh(isFront ? 0.082 : 0.098, isFront ? 0.30 : 0.24, bodyMat);
+        const upper = makeFluffyPart(
+          makeCapsuleGeo(isFront ? 0.080 : 0.096, isFront ? 0.29 : 0.23),
+          null,
+          bodyFurSet,
+          bodyFurLen * 0.62,
+          0.35,
+          0.05
+        );
         upper.position.set(0, -0.18, 0);
-        upper.castShadow = true;
         legPivot.add(upper);
 
-        const paw = new THREE.Mesh(new THREE.SphereGeometry(isFront ? 0.09 : 0.096, 14, 12), pawMat);
+        const paw = new THREE.Mesh(new THREE.SphereGeometry(isFront ? 0.092 : 0.098, 14, 12), pawMat);
         paw.position.set(0, -0.36, 0.045);
         paw.scale.set(1.0, 0.68, 1.25);
         paw.castShadow = true;
@@ -1714,7 +1911,7 @@
       const legBR = buildLeg( 0.22, 0.40, -0.26, false);
       root.add(legFL, legFR, legBL, legBR);
 
-      // ===== 6마디 관절 3D 꼬리 체인 (부드러운 S자 파동 흔들기!) =====
+      // ===== 6마디 풍성한 너구리 꼬리 (쉘 퍼 적용) =====
       const tailJoints = [];
       const tailBase = new THREE.Group();
       tailBase.position.set(0, 0.08, -0.50);
@@ -1723,24 +1920,26 @@
       let parentJoint = tailBase;
       const segCount = 6;
       const segLen = 0.20;
-      const baseRadius = isFluffy ? 0.105 : 0.072;
+      const baseRadius = isLongHair ? 0.098 : 0.068;
       for (let i = 0; i < segCount; i++) {
         const j = new THREE.Group();
         if (i > 0) j.position.set(0, segLen * 0.88, -segLen * 0.24);
-        const r = baseRadius * (1.0 - i * 0.09);
-        const seg = makeCapsuleMesh(r, segLen, pointMat);
+        const r = baseRadius * (1.0 - i * 0.075);
+        const segFur = tailFurLen * (0.85 + (i / segCount) * 0.45);
+        const seg = makeFluffyPart(makeCapsuleGeo(r, segLen), null, pointFurSet, segFur, 0.25, 0.15);
         seg.position.set(0, segLen * 0.45, -segLen * 0.12);
         seg.rotation.x = -0.26;
-        seg.castShadow = true;
         j.add(seg);
         parentJoint.add(j);
         tailJoints.push(j);
         parentJoint = j;
       }
 
-      // Raycaster 태깅 (모든 자식 메쉬 클릭 시 고양이로 인식)
+      // 레이캐스팅은 코어 메쉬에만 연결해 클릭 반응 최적화
       root.traverse(obj => {
-        if (obj.isMesh) obj.userData.interactiveType = 'cat';
+        if (obj.isMesh && !obj.userData.isFurShell) {
+          obj.userData.interactiveType = 'cat';
+        }
       });
 
       return {
@@ -1749,7 +1948,8 @@
         leftEye, rightEye,
         legFL, legFR, legBL, legBR,
         tailBase, tailJoints,
-        crownGroup, bodyMat
+        crownGroup,
+        bodyMat: bodyFurSet.underMat
       };
     }
 
