@@ -1129,12 +1129,16 @@
           <input type="text" id="setCatName" class="input" />
         </div>
         <div class="form-row">
-          <label>목표 성장 기간 (일)</label>
-          <input type="number" id="setTargetDays" class="input" min="3" max="365" />
+          <label>성묘 목표 기간 (시작일 ~ 종료일)</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <input type="date" id="setStartDate" class="input" onchange="updatePeriodPreview('setStartDate', 'setEndDate', 'setDaysPreview')" />
+            <input type="date" id="setEndDate" class="input" onchange="updatePeriodPreview('setStartDate', 'setEndDate', 'setDaysPreview')" />
+          </div>
+          <div id="setDaysPreview" style="font-size:12px; color:var(--pastel-mint); margin-top:5px;"></div>
         </div>
         <div class="form-row">
-          <label>주간 소소한 사치 허용액 (원) — 50% 초과 시 시무룩, 100% 초과 시 방구석</label>
-          <input type="number" id="setImpulseLimit" class="input" min="0" step="1000" />
+          <label>주간 소소한 사치 허용액 (SGD) — 50% 초과 시 시무룩, 100% 초과 시 방구석</label>
+          <input type="number" id="setImpulseLimit" class="input" min="0" step="1" placeholder="예: 20" />
         </div>
         <button class="btn btn-mint" onclick="saveSettings()">설정 저장</button>
       </div>
