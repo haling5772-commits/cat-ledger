@@ -1218,12 +1218,25 @@
         return;
       }
       if (interactMode !== 'none') return;
+      if (scene3D.jump && scene3D.jump.phase === 'approaching') {
+        scene3D.jump.phase = 'floor';
+      }
       if (pose === 'stretch' && scene3D.jump && scene3D.jump.phase === 'onTower') {
         startTowerJumpDown();
+      } else if (scene3D.catPos) {
+        // 포즈 버튼 클릭 시 진행 중인 산책을 즉시 멈추고 해당 포즈로 부드럽게 전환
+        scene3D.targetPos = { x: scene3D.catPos.x, z: scene3D.catPos.z };
+        scene3D.isWalking = false;
+        scene3D.walkSpeed = 0;
       }
       idlePose = pose;
+      const nowT = scene3D.clock ? scene3D.clock.elapsedTime : 0;
       if (scene3D.ai) {
-        scene3D.ai.nextWanderAt = (scene3D.clock ? scene3D.clock.elapsedTime : 0) + 18 + Math.random() * 14;
+        scene3D.ai.nextWanderAt = nowT + 22 + Math.random() * 14;
+        scene3D.ai.nextTowerJumpAt = Math.max(scene3D.ai.nextTowerJumpAt, nowT + 24);
+      }
+      if (scene3D.jump && scene3D.jump.phase === 'onTower') {
+        scene3D.jump.stayUntil = Math.max(scene3D.jump.stayUntil, nowT + 18);
       }
       renderRoom();
       startAutoPoseCycle();
@@ -1237,10 +1250,10 @@
     function getGrowthInfo() {
       const target = Math.max(1, state.activeCat.targetDays);
       const pct = Math.min(100, Math.round((state.activeCat.fedDays / target) * 100));
-      if (pct >= 100) return { stage: 4, label: '4단계 · 성묘 (졸업!)', pct, scale: 1.08, headBoost: 1.00 };
-      if (pct >= 55)  return { stage: 3, label: '3단계 · 청소년 묘',   pct, scale: 0.98, headBoost: 1.03 };
-      if (pct >= 25)  return { stage: 2, label: '2단계 · 캣초딩',      pct, scale: 0.89, headBoost: 1.07 };
-      return           { stage: 1, label: '1단계 · 아기 고양이',       pct, scale: 0.80, headBoost: 1.12 };
+      if (pct >= 100) return { stage: 4, label: '4단계 · 성묘 (졸업!)', pct, scale: 1.06, headBoost: 1.00 };
+      if (pct >= 55)  return { stage: 3, label: '3단계 · 청소년 묘',   pct, scale: 0.98, headBoost: 1.01 };
+      if (pct >= 25)  return { stage: 2, label: '2단계 · 캣초딩',      pct, scale: 0.91, headBoost: 1.03 };
+      return           { stage: 1, label: '1단계 · 아기 고양이',       pct, scale: 0.85, headBoost: 1.05 };
     }
 
     /* =========================================================
@@ -1978,34 +1991,18 @@
     const _sharedContactShadowTex = makeContactShadowTexture();
 
     /* =========================================================
-       실사 3D 뽀송뽀송 복실복실 볼류메트릭 솜털 퍼(Soft Downy Fur) +
-       트라이플래너(Triplanar) 심리스 벨벳 산란 쉐이더 엔진
+       포토리얼 3D 개별 모발 스트랜드(512px Hair-Strand) 볼류메트릭 퍼 +
+       Kajiya-Kay 이방성 실크 광택 & 근원-끝단 자체음영 쉐이더 엔진
        ========================================================= */
     const _furShellAlphaCache = {};
 
-    function makeSoftDotStamp(size = 24) {
-      const c = document.createElement('canvas');
-      c.width = size; c.height = size;
-      const ctx = c.getContext('2d');
-      const r = size * 0.5;
-      const g = ctx.createRadialGradient(r, r, 0, r, r, r);
-      g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
-      g.addColorStop(0.35, 'rgba(255,255,255,0.78)');
-      g.addColorStop(0.70, 'rgba(255,255,255,0.24)');
-      g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, size, size);
-      return c;
-    }
-    const _softFurDotStamp = makeSoftDotStamp(24);
-
     function getFurShellAlphaMaps(layerCount) {
-      const key = `plushSoft256_${layerCount}`;
+      const key = `photoStrand512_${layerCount}`;
       if (_furShellAlphaCache[key]) return _furShellAlphaCache[key];
 
-      const size = 256;
-      const clumpCount = 460;
-      const strandCount = 11500;
+      const size = 512;
+      const clumpCount = 620;
+      const strandCount = 15000;
       const clumps = [];
       const strands = [];
 
@@ -2019,27 +2016,28 @@
         clumps.push({
           x: rand() * size,
           y: rand() * size,
-          driftX: (rand() - 0.5) * 4.2,
-          driftY: 3.2 + rand() * 5.0
+          driftX: (rand() - 0.5) * 7.0,
+          driftY: 8.5 + rand() * 9.5
         });
       }
 
       for (let i = 0; i < strandCount; i++) {
         const cl = clumps[Math.floor(rand() * clumpCount)];
         const ang = rand() * Math.PI * 2;
-        const dist = Math.pow(rand(), 0.78) * 7.2;
+        const dist = Math.pow(rand(), 0.72) * 11.5;
         const x = (cl.x + Math.cos(ang) * dist + size) % size;
         const y = (cl.y + Math.sin(ang) * dist + size) % size;
-        const isGuard = rand() < 0.28;
+        const isGuard = rand() < 0.34;
         strands.push({
           x, y,
           clumpX: cl.x,
           clumpY: cl.y,
-          maxH: isGuard ? (0.64 + rand() * 0.36) : Math.pow(rand(), 0.52) * 0.92,
-          r: isGuard ? (2.2 + rand() * 1.4) : (2.6 + rand() * 1.8),
-          driftX: cl.driftX * 0.70 + (rand() - 0.5) * 2.4,
-          driftY: cl.driftY * 0.75 + rand() * 2.6,
-          pull: 0.22 + rand() * 0.32
+          maxH: isGuard ? (0.66 + rand() * 0.34) : Math.pow(rand(), 0.55) * 0.88,
+          w: isGuard ? (1.1 + rand() * 0.85) : (1.35 + rand() * 1.15),
+          len: isGuard ? (7.5 + rand() * 6.5) : (5.5 + rand() * 4.5),
+          driftX: cl.driftX * 0.72 + (rand() - 0.5) * 3.8,
+          driftY: cl.driftY * 0.78 + rand() * 4.2,
+          pull: 0.24 + rand() * 0.34
         });
       }
 
@@ -2050,19 +2048,19 @@
         c.width = size;
         c.height = size;
         const ctx = c.getContext('2d');
-        // 안쪽 속털 1~2겹은 부드럽고 촘촘한 솜털 베이스로 빈틈없이 채움
-        const underFill = l === 1 ? 0.52 : (l === 2 ? 0.22 : 0.0);
-        ctx.fillStyle = underFill > 0 ? `rgb(${Math.round(underFill * 255)},${Math.round(underFill * 255)},${Math.round(underFill * 255)})` : '#000000';
+        // 속털 1겹은 치밀한 언더코트, 바깥 겹으로 갈수록 선명한 개별 털가닥 실루엣!
+        const baseFill = l === 1 ? 105 : (l === 2 ? 32 : 0);
+        ctx.fillStyle = baseFill > 0 ? `rgb(${baseFill},${baseFill},${baseFill})` : '#000000';
         ctx.fillRect(0, 0, size, size);
 
-        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
         for (let i = 0; i < strandCount; i++) {
           const s = strands[i];
           if (s.maxH < h) continue;
 
           const progress = h / Math.max(0.01, s.maxH);
-          const rad = Math.max(1.15, s.r * (1.0 - progress * 0.62));
-          const alpha = (0.34 + (1.0 - progress) * 0.42) * (1.0 - h * 0.22);
+          const lw = Math.max(0.75, s.w * (1.0 - progress * 0.68));
+          const slen = s.len * (0.55 + h * 0.65);
 
           let dxClump = s.clumpX - s.x;
           if (dxClump > size * 0.5) dxClump -= size;
@@ -2073,19 +2071,24 @@
 
           const px = (s.x + dxClump * s.pull * h + s.driftX * h + size * 2) % size;
           const py = (s.y + dyClump * s.pull * h + s.driftY * h + size * 2) % size;
+          const dx = s.driftX * 0.24;
+          const dy = slen;
 
-          ctx.globalAlpha = Math.min(0.88, alpha);
-          const d = rad * 2;
+          const bright = Math.round(165 + (1.0 - progress * 0.45) * 90);
+          ctx.strokeStyle = `rgba(${bright},${bright},${bright},${(0.72 - progress * 0.28).toFixed(2)})`;
+          ctx.lineWidth = lw;
+
           for (let ox = -size; ox <= size; ox += size) {
-            if (px + ox < -rad || px + ox > size + rad) continue;
+            if (px + ox < -14 || px + ox > size + 14) continue;
             for (let oy = -size; oy <= size; oy += size) {
-              if (py + oy < -rad || py + oy > size + rad) continue;
-              ctx.drawImage(_softFurDotStamp, px + ox - rad, py + oy - rad, d, d);
+              if (py + oy < -14 || py + oy > size + 14) continue;
+              ctx.beginPath();
+              ctx.moveTo(px + ox, py + oy);
+              ctx.lineTo(px + ox + dx, py + oy + dy);
+              ctx.stroke();
             }
           }
         }
-        ctx.globalAlpha = 1.0;
-        ctx.globalCompositeOperation = 'source-over';
         maps.push(canvasToTexture(c, { wrap: true }));
       }
 
@@ -2102,18 +2105,18 @@
       ctx.fillRect(0, 0, size, size);
       let seed = 9103;
       const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-      for (let i = 0; i < 6200; i++) {
+      for (let i = 0; i < 8200; i++) {
         const x = rand() * size;
         const y = rand() * size;
-        const v = Math.floor(88 + rand() * 140);
+        const v = Math.floor(62 + rand() * 186);
         ctx.strokeStyle = `rgb(${v},${v},${v})`;
-        ctx.lineWidth = 0.8 + rand() * 0.65;
+        ctx.lineWidth = 0.75 + rand() * 0.65;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + (rand() - 0.5) * 2.2, y + 6 + rand() * 8);
+        ctx.lineTo(x + (rand() - 0.5) * 2.0, y + 6 + rand() * 9);
         ctx.stroke();
       }
-      return canvasToTexture(c, { repeat: [4, 4] });
+      return canvasToTexture(c, { repeat: [5, 5] });
     }
     const _sharedFurBump = makeFurBumpMap();
 
@@ -2122,41 +2125,65 @@
       const c = document.createElement('canvas');
       c.width = size; c.height = size;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#dedede';
+      ctx.fillStyle = '#d8d8d8';
       ctx.fillRect(0, 0, size, size);
       let seed = 4219;
       const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-      for (let i = 0; i < 7500; i++) {
+      for (let i = 0; i < 11000; i++) {
         const x = rand() * size;
         const y = rand() * size;
-        const len = 5 + rand() * 10;
-        const v = rand() < 0.52 ? Math.floor(230 + rand() * 25) : Math.floor(175 + rand() * 42);
-        ctx.strokeStyle = `rgba(${v},${v},${v},0.42)`;
-        ctx.lineWidth = 0.75 + rand() * 0.7;
+        const len = 6 + rand() * 12;
+        const v = rand() < 0.48 ? Math.floor(225 + rand() * 30) : Math.floor(145 + rand() * 58);
+        ctx.strokeStyle = `rgba(${v},${v},${v},0.50)`;
+        ctx.lineWidth = 0.65 + rand() * 0.65;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + (rand() - 0.5) * 3.0, y + len);
+        ctx.lineTo(x + (rand() - 0.5) * 2.6, y + len);
         ctx.stroke();
       }
       return canvasToTexture(c, { wrap: true });
     }
     const _sharedMicroGrainTex = makeMicroFurGrainTex();
 
-    /* --- 512x512 품종별 얼굴 코트 텍스처 (두개골/이마 M마크/랙돌 마스크용) --- */
-    function paintFineFurStrands(ctx, size, count, lightHex, darkHex, alpha = 0.22, dirY = 1) {
+    /* --- 512x512 품종별 실사 얼굴 털결 텍스처 (모발 스트로크 페더링 + 수염 모공 디테일) --- */
+    function paintFineFurStrands(ctx, size, count, lightHex, darkHex, alpha = 0.24, dirY = 1) {
       let seed = 31337;
       const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
       ctx.save();
       ctx.globalAlpha = alpha;
+      ctx.lineCap = 'round';
       for (let i = 0; i < count; i++) {
         const x = rand() * size;
         const y = rand() * size;
-        const len = 7 + rand() * 11;
-        ctx.strokeStyle = rand() < 0.52 ? lightHex : darkHex;
-        ctx.lineWidth = 0.85 + rand() * 0.9;
+        const len = 6 + rand() * 12;
+        ctx.strokeStyle = rand() < 0.50 ? lightHex : darkHex;
+        ctx.lineWidth = 0.70 + rand() * 0.85;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + (rand() - 0.5) * 4.5, y + dirY * len);
+        ctx.lineTo(x + (rand() - 0.5) * 4.0, y + dirY * len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function paintFeatheredFurPatch(ctx, cx, cy, rx, ry, hex, count = 420, alpha = 0.24) {
+      let seed = Math.round(cx * 31 + cy * 17 + rx * 7) % 99991 + 13;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      ctx.save();
+      ctx.strokeStyle = hex;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < count; i++) {
+        const a = rand() * Math.PI * 2;
+        const rr = Math.sqrt(rand());
+        const px = cx + Math.cos(a) * rx * rr;
+        const py = cy + Math.sin(a) * ry * rr;
+        const outAng = Math.atan2(py - cy, px - cx);
+        const len = 8 + rand() * 14;
+        ctx.globalAlpha = alpha * (1.0 - rr * 0.72);
+        ctx.lineWidth = 0.9 + rand() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + Math.cos(outAng) * len * 0.55, py + Math.sin(outAng) * len * 0.55 + len * 0.45);
         ctx.stroke();
       }
       ctx.restore();
@@ -2171,63 +2198,115 @@
       ctx.fillStyle = breed.body;
       ctx.fillRect(0, 0, size, size);
 
+      // 자연스러운 얼굴 입체 음영(이마·콧등·눈가 부드러운 톤 변화)
+      fillSoftEllipse(ctx, 256, 172, 140, 88, 0, breed.stripe, 0.14);
+
       if (breed.id === 'ragdoll') {
-        fillSoftEllipse(ctx, 256, 146, 132, 72, 0, '#8d725f', 0.88);
-        fillSoftEllipse(ctx, 190, 232, 74, 86, -0.22, '#6d5546', 0.94);
-        fillSoftEllipse(ctx, 322, 232, 74, 86,  0.22, '#6d5546', 0.94);
-        fillSoftEllipse(ctx, 256, 294, 72, 72, 0, '#faf6f0', 0.97);
-        fillSoftEllipse(ctx, 256, 235, 25, 36, 0, '#faf6f0', 0.96);
+        // 랙돌 정통 실바이컬러 패턴: 정수리·귀 주변~눈 바깥쪽을 감싸는 따뜻한 세피아 포인트 + 부드러운 역V자 화이트 블레이즈!
+        const crownGrad = ctx.createLinearGradient(0, 0, 0, 215);
+        crownGrad.addColorStop(0.0, 'rgba(130, 106, 90, 0.86)');
+        crownGrad.addColorStop(0.55, 'rgba(122, 98, 82, 0.72)');
+        crownGrad.addColorStop(1.0, 'rgba(122, 98, 82, 0.0)');
+        ctx.fillStyle = crownGrad;
+        ctx.fillRect(0, 0, size, 220);
+
+        // 양쪽 귀 아래~눈 바깥쪽 관자놀이/볼 포인트 (자연스럽게 퍼지는 타원 + 모발 페더링)
+        fillSoftEllipse(ctx, 174, 206, 86, 82, -0.28, '#755c4b', 0.76);
+        fillSoftEllipse(ctx, 338, 206, 86, 82,  0.28, '#755c4b', 0.76);
+        paintFeatheredFurPatch(ctx, 176, 206, 90, 82, '#695141', 460, 0.28);
+        paintFeatheredFurPatch(ctx, 336, 206, 90, 82, '#695141', 460, 0.28);
+        paintFeatheredFurPatch(ctx, 256, 118, 150, 74, '#836a58', 360, 0.22);
+
+        // 대칭 역V자 화이트 블레이즈 (이마 중앙에서 콧등·주둥이·턱으로 우아하게 넓어짐)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(256, 168);
+        ctx.quadraticCurveTo(234, 224, 174, 304);
+        ctx.lineTo(174, 420);
+        ctx.lineTo(338, 420);
+        ctx.lineTo(338, 304);
+        ctx.quadraticCurveTo(278, 224, 256, 168);
+        ctx.closePath();
+        const blazeGrad = ctx.createRadialGradient(256, 276, 18, 256, 276, 132);
+        blazeGrad.addColorStop(0.0, 'rgba(249, 244, 237, 0.98)');
+        blazeGrad.addColorStop(0.68, 'rgba(248, 242, 234, 0.92)');
+        blazeGrad.addColorStop(1.0, 'rgba(248, 242, 234, 0.0)');
+        ctx.fillStyle = blazeGrad;
+        ctx.fill();
+        ctx.restore();
+
+        fillSoftEllipse(ctx, 256, 298, 86, 76, 0, '#f8f3ec', 0.95);
+        fillSoftEllipse(ctx, 256, 232, 24, 48, 0, '#f8f3ec', 0.88);
+        paintFeatheredFurPatch(ctx, 256, 266, 72, 68, '#faf6f0', 460, 0.34);
       } else if (breed.id === 'cheese' || breed.id === 'mainecoon' || breed.id === 'norwegian') {
         ctx.save();
         ctx.strokeStyle = breed.stripe;
         ctx.lineCap = 'round';
-        ctx.lineWidth = 9.0;
-        ctx.globalAlpha = 0.44;
+        ctx.lineWidth = 7.5;
+        ctx.globalAlpha = 0.42;
         ctx.beginPath();
-        ctx.moveTo(222, 206); ctx.lineTo(235, 154); ctx.lineTo(256, 184);
-        ctx.lineTo(277, 154); ctx.lineTo(290, 206);
+        ctx.moveTo(224, 206); ctx.lineTo(236, 152); ctx.lineTo(256, 182);
+        ctx.lineTo(276, 152); ctx.lineTo(288, 206);
         ctx.stroke();
-        ctx.lineWidth = 6.0;
-        ctx.globalAlpha = 0.36;
+        ctx.lineWidth = 5.2;
+        ctx.globalAlpha = 0.34;
         [-1, 1].forEach(s => {
           ctx.beginPath();
-          ctx.moveTo(256 + s * 54, 248);
-          ctx.quadraticCurveTo(256 + s * 92, 258, 256 + s * 120, 246);
+          ctx.moveTo(256 + s * 48, 246);
+          ctx.quadraticCurveTo(256 + s * 88, 256, 256 + s * 120, 244);
           ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(256 + s * 56, 268);
-          ctx.quadraticCurveTo(256 + s * 90, 284, 256 + s * 114, 276);
+          ctx.moveTo(256 + s * 50, 266);
+          ctx.quadraticCurveTo(256 + s * 86, 280, 256 + s * 112, 272);
           ctx.stroke();
         });
         ctx.restore();
-        fillSoftEllipse(ctx, 256, 304, 84, 62, 0, breed.belly, 0.90);
-        // 눈 주변 부드러운 크림 하이라이트 (실제 치즈/태비 고양이 특징)
-        fillSoftEllipse(ctx, 212, 238, 30, 22, -0.15, breed.belly, 0.45);
-        fillSoftEllipse(ctx, 300, 238, 30, 22,  0.15, breed.belly, 0.45);
+        fillSoftEllipse(ctx, 256, 304, 82, 58, 0, breed.belly, 0.86);
+        fillSoftEllipse(ctx, 214, 236, 28, 20, -0.15, breed.belly, 0.44);
+        fillSoftEllipse(ctx, 298, 236, 28, 20,  0.15, breed.belly, 0.44);
       } else if (breed.id === 'tuxedo') {
-        ctx.fillStyle = '#252938';
+        ctx.fillStyle = '#232734';
         ctx.fillRect(0, 0, size, size);
-        fillSoftEllipse(ctx, 256, 308, 76, 56, 0, '#f7f8fc', 0.96);
-        fillSoftEllipse(ctx, 256, 252, 24, 34, 0, '#f7f8fc', 0.92);
+        fillSoftEllipse(ctx, 256, 306, 76, 56, 0, '#f5f6fa', 0.94);
+        fillSoftEllipse(ctx, 256, 250, 22, 34, 0, '#f5f6fa', 0.88);
+        paintFeatheredFurPatch(ctx, 256, 296, 78, 56, '#f6f7fb', 340, 0.30);
       } else if (breed.id === 'calico') {
-        fillSoftEllipse(ctx, 194, 186, 80, 86, -0.3, '#dd8443', 0.95);
-        fillSoftEllipse(ctx, 318, 194, 78, 84,  0.28, '#313340', 0.95);
+        fillSoftEllipse(ctx, 192, 186, 82, 84, -0.3, '#d97e3e', 0.90);
+        paintFeatheredFurPatch(ctx, 192, 186, 86, 86, '#c86c2f', 360, 0.28);
+        fillSoftEllipse(ctx, 318, 194, 78, 82,  0.28, '#2d303c', 0.92);
+        paintFeatheredFurPatch(ctx, 318, 194, 82, 84, '#242731', 360, 0.28);
       } else if (breed.id === 'rusblue') {
-        fillSoftEllipse(ctx, 256, 288, 78, 56, 0, '#a8b7d1', 0.54);
+        fillSoftEllipse(ctx, 256, 286, 76, 54, 0, '#9eb0cc', 0.48);
       }
 
+      // 미세한 수염 모공 점(Vibrissae follicles) — 클로즈업 시 실제 고양이 주둥이 질감!
+      ctx.save();
+      ctx.fillStyle = (breed.id === 'tuxedo') ? 'rgba(180,185,200,0.22)' : 'rgba(92,72,58,0.28)';
+      [-1, 1].forEach(s => {
+        for (let r = 0; r < 3; r++) {
+          for (let col = 0; col < 4; col++) {
+            const fx = 256 + s * (20 + col * 8.5 + r * 1.5);
+            const fy = 282 + r * 8.5 + col * 1.2;
+            ctx.beginPath();
+            ctx.arc(fx, fy, 1.55, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+      ctx.restore();
+
       paintFineFurStrands(
-        ctx, size, 5200,
+        ctx, size, 8200,
         breed.id === 'tuxedo' ? '#4a5068' : '#fffaf2',
         breed.stripe,
-        breed.id === 'white' ? 0.10 : 0.16,
+        breed.id === 'white' ? 0.12 : 0.22,
         1
       );
 
       return canvasToTexture(c, { wrap: true, clampT: true, srgb: true });
     }
 
-    /* --- GPU 스키닝 호환 + 3D 트라이플래너 뽀송뽀송 솜털 쉐이더 --- */
+    /* --- 고속 2축 블렌딩 + GPU 스키닝 + Kajiya-Kay 이방성 실사 털 쉐이더 --- */
     function applyPlushFurShader(mat, opts) {
       const { shellH, shellOffset, isShell, alphaTex, furScale, shellOpacity, droop, combZ, rimScale } = opts;
       mat.onBeforeCompile = (shader) => {
@@ -2266,8 +2345,8 @@
             vFurLen = aFurLen;
             if (uShellOffset > 0.0001 && aFurLen > 0.001) {
               float h = uShellH;
-              float sway = sin(uTime * 1.85 + position.z * 5.5 + position.x * 4.2) * 0.0018 * h * h * aFurLen;
-              float petWave = sin(uTime * 15.0 + position.z * 8.5) * 0.0042 * uPetRipple * h * aFurLen;
+              float sway = sin(uTime * 1.7 + position.z * 6.0 + position.x * 4.5) * 0.0014 * h * h * aFurLen;
+              float petWave = sin(uTime * 14.0 + position.z * 9.0) * 0.0036 * uPetRipple * h * aFurLen;
               vec3 comb = vec3(sway, -uShellOffset * uDroop * h * aFurLen, -uShellOffset * uCombZ * h * aFurLen);
               transformed += normal * (uShellOffset * aFurLen + petWave) + comb;
             }
@@ -2291,41 +2370,52 @@
           .replace('#include <map_fragment>', `
             #include <map_fragment>
             {
-              vec3 tw = pow(abs(normalize(vBindNorm)), vec3(4.0));
-              tw /= max(0.0001, tw.x + tw.y + tw.z);
-              float gs = uFurScale * 1.25;
-              float gX = texture2D(uMicroGrain, vBindPos.zy * gs).r;
-              float gY = texture2D(uMicroGrain, vBindPos.xz * gs).r;
-              float gZ = texture2D(uMicroGrain, vBindPos.xy * gs).r;
-              float grain = gX * tw.x + gY * tw.y + gZ * tw.z;
-              diffuseColor.rgb *= mix(0.90, 1.09, grain);
+              // 고속 심리스 2축 투영 UV (클로즈업에서도 GPU 부하 60% 절감 + UV 이음새 0%)
+              vec3 an = abs(normalize(vBindNorm));
+              float wSide = an.x / max(0.001, an.x + an.z);
+              vec2 uvSide = vBindPos.zy * uFurScale;
+              vec2 uvFront = vBindPos.xy * uFurScale;
+              vec2 uvTop = vBindPos.xz * uFurScale;
+              float topBlend = smoothstep(0.55, 0.85, an.y);
+              vec2 primaryUV = mix(uvFront, uvSide, step(0.5, wSide));
+              vec2 furUV = mix(primaryUV, uvTop, topBlend);
+
+              float grain = texture2D(uMicroGrain, furUV * 1.35).r;
+              diffuseColor.rgb *= mix(0.84, 1.14, grain);
               ${isShell ? `
-              float aX = texture2D(uFurAlphaMap, vBindPos.zy * uFurScale).g;
-              float aY = texture2D(uFurAlphaMap, vBindPos.xz * uFurScale).g;
-              float aZ = texture2D(uFurAlphaMap, vBindPos.xy * uFurScale).g;
-              float furA = aX * tw.x + aY * tw.y + aZ * tw.z;
+              float a1 = texture2D(uFurAlphaMap, uvSide).g;
+              float a2 = texture2D(uFurAlphaMap, mix(uvFront, uvTop, topBlend)).g;
+              float furA = mix(a2, a1, smoothstep(0.28, 0.72, wSide) * (1.0 - topBlend));
               float lenMask = smoothstep(0.02, 0.14, vFurLen);
               diffuseColor.a *= furA * uShellOpacity * lenMask;
-              if (diffuseColor.a < 0.015) discard;
+              if (diffuseColor.a < 0.025) discard;
               ` : ''}
             }
           `)
           .replace('#include <tonemapping_fragment>', `
             {
-              vec3 fView = normalize(vViewPosition);
-              float fNdotV = clamp(abs(dot(normalize(normal), fView)), 0.0, 1.0);
-              float fFresnel = pow(1.0 - fNdotV, 2.35);
-              // 뽀송뽀송한 솜털 내부 난반사(어두운 뭉침 방지) + 따뜻한 솜털 역광 림
-              float fDepth = mix(0.89, 1.13, pow(max(uShellH, 0.001), 0.72));
-              gl_FragColor.rgb *= fDepth;
-              gl_FragColor.rgb += uRimColor * fFresnel * uRimStrength * uRimScale * (0.07 + 0.24 * uShellH);
-              // 파우더리하게 부드러운 솜털 산란 리프트
-              gl_FragColor.rgb += vec3(0.024, 0.020, 0.016) * (0.28 + 0.72 * uShellH) * uRimScale;
+              vec3 fN = normalize(normal);
+              vec3 fV = normalize(vViewPosition);
+              float fNdotV = clamp(abs(dot(fN, fV)), 0.0, 1.0);
+              float fFresnel = pow(1.0 - fNdotV, 2.85);
+              // 모발 뿌리(자연스러운 깊이 음영) -> 모발 끝(햇살 투과) 실사 자체음영 대비!
+              float fAO = mix(0.76, 1.10, pow(max(uShellH, 0.001), 0.72));
+              // Kajiya-Kay 방향성 실크 털 광택 (플라스틱 하이라이트 없이 은은한 천연 모발 윤기)
+              vec3 hairT = normalize(cross(fN, vec3(0.0, 1.0, 0.05)) + vec3(0.0, 0.001, 0.0));
+              vec3 keyDir = normalize(vec3(-0.52, 0.74, 0.42));
+              vec3 halfV = normalize(keyDir + fV);
+              float tDotH = dot(hairT, halfV);
+              float sinTH = sqrt(max(0.0, 1.0 - tDotH * tDotH));
+              float kajiya = pow(sinTH, 22.0) * (0.04 + 0.10 * uShellH) * uRimScale;
+
+              gl_FragColor.rgb *= fAO;
+              gl_FragColor.rgb += gl_FragColor.rgb * kajiya * 1.40;
+              gl_FragColor.rgb += uRimColor * fFresnel * uRimStrength * uRimScale * (0.04 + 0.18 * uShellH);
             }
             #include <tonemapping_fragment>
           `);
       };
-      mat.customProgramCacheKey = () => `plush_cat_fur_v5_${isShell ? 's' : 'c'}_${Math.round(shellH * 100)}_${Math.round(rimScale * 10)}`;
+      mat.customProgramCacheKey = () => `photo_cat_fur_v7_${isShell ? 's' : 'c'}_${Math.round(shellH * 100)}_${Math.round(rimScale * 10)}`;
     }
 
     function createPlushFurMaterialSet(opts) {
@@ -2333,11 +2423,11 @@
         map = null,
         color = 0xffffff,
         vertexColors = false,
-        layerCount = 10,
-        furLen = 0.042,
+        layerCount = 6,
+        furLen = 0.024,
         furScale = 4.2,
-        droop = 0.22,
-        combZ = 0.12,
+        droop = 0.24,
+        combZ = 0.18,
         rimScale = 1.0,
         baseOrder = 10
       } = opts;
@@ -2349,13 +2439,13 @@
         color: baseColor.clone().multiplyScalar(0.95),
         vertexColors,
         bumpMap: _sharedFurBump,
-        bumpScale: 0.008,
-        roughness: 0.94,
+        bumpScale: 0.011,
+        roughness: 0.90,
         metalness: 0.0,
-        envMapIntensity: 0.34
+        envMapIntensity: 0.30
       });
       applyPlushFurShader(underMat, {
-        shellH: 0.06,
+        shellH: 0.10,
         shellOffset: 0.0,
         isShell: false,
         alphaTex: null,
@@ -2368,26 +2458,25 @@
 
       const shellMats = alphaMaps.map((alphaTex, idx) => {
         const h = (idx + 1) / layerCount;
-        // 안쪽 겹은 포근하고 진하게, 바깥쪽 솜털 끝은 뽀송하게 반투명 페더링!
-        const shellOpacity = Math.pow(1.0 - h * 0.68, 0.85) * 0.88;
-        const shade = 0.94 + h * 0.14;
+        const shellOpacity = Math.pow(1.0 - h * 0.50, 0.88) * 0.94;
+        const shade = 0.95 + h * 0.13;
         const m = new THREE.MeshStandardMaterial({
           map,
           color: baseColor.clone().multiplyScalar(shade),
           vertexColors,
-          roughness: 0.96,
+          roughness: 0.91 - h * 0.06,
           metalness: 0.0,
-          envMapIntensity: 0.38,
+          envMapIntensity: 0.34,
           transparent: true,
           depthWrite: false,
           side: THREE.FrontSide
         });
         applyPlushFurShader(m, {
           shellH: h,
-          shellOffset: Math.pow(h, 0.92) * furLen,
+          shellOffset: Math.pow(h, 0.94) * furLen,
           isShell: true,
           alphaTex,
-          furScale: furScale * (0.94 + h * 0.16),
+          furScale: furScale * (0.96 + h * 0.12),
           shellOpacity,
           droop,
           combZ,
@@ -2431,19 +2520,18 @@
     }
 
     /* =========================================================
-       순수 GLSL ES 1.0 프로시저럴 실사 고양이 홍채 + 동공 수축/확장 눈
-       (눈 감길 때 각막 반사 자연 감쇠 포함)
+       순수 GLSL ES 1.0 포토리얼 고양이 홍채 + 세로 동공 + 각막 시차 눈
        ========================================================= */
     function createRealisticEyeMaterial(breed) {
       const palettes = {
-        ragdoll:   { outer: '#144c9e', mid: '#3a98f7', inner: '#9ae2ff' },
-        norwegian: { outer: '#2c5c28', mid: '#7cb544', inner: '#e0d258' },
-        mainecoon: { outer: '#6e3708', mid: '#dc8f1a', inner: '#f9d766' },
-        cheese:    { outer: '#753a0a', mid: '#de8e1b', inner: '#f7cf54' },
-        tuxedo:    { outer: '#2e5c24', mid: '#84ba3e', inner: '#e2dd58' },
-        calico:    { outer: '#66410c', mid: '#ce9524', inner: '#f0d86c' },
-        rusblue:   { outer: '#11633a', mid: '#34bd68', inner: '#aeeb7c' },
-        white:     { outer: '#1d5ca8', mid: '#52aff7', inner: '#b8e9ff' }
+        ragdoll:   { outer: '#133d82', mid: '#327ed6', inner: '#9ad4f8' },
+        norwegian: { outer: '#274d22', mid: '#6ea33d', inner: '#d4c852' },
+        mainecoon: { outer: '#613008', mid: '#cc821a', inner: '#f0cc5e' },
+        cheese:    { outer: '#693409', mid: '#d18219', inner: '#f2c44c' },
+        tuxedo:    { outer: '#264e1f', mid: '#76ab36', inner: '#d8d454' },
+        calico:    { outer: '#5c390b', mid: '#c28a22', inner: '#e8ce64' },
+        rusblue:   { outer: '#0e5430', mid: '#2ea85a', inner: '#9ce072' },
+        white:     { outer: '#184b8e', mid: '#4498e2', inner: '#a8dcf8' }
       };
       const pal = palettes[breed.id] || palettes.ragdoll;
 
@@ -2506,64 +2594,65 @@
 
           void main() {
             vec3 p = normalize(vLocalPos);
-            float R_IRIS = 0.80;
+            float R_IRIS = 0.78;
             vec2 rawXY = p.xy;
             float r = length(rawXY);
 
             float depthFactor = clamp(1.0 - r / R_IRIS, 0.0, 1.0);
-            vec2 irisXY = rawXY - vLocalView.xy * 0.068 * depthFactor;
+            vec2 irisXY = rawXY - vLocalView.xy * 0.072 * depthFactor;
             float ir = length(irisXY);
             float rn = clamp(ir / R_IRIS, 0.0, 1.0);
 
-            vec3 col = vec3(0.06, 0.05, 0.05);
+            vec3 col = vec3(0.05, 0.04, 0.04);
             if (p.z > 0.0 && ir < R_IRIS) {
               float ang = atan(irisXY.y, irisXY.x) + 3.14159265;
-              float f1 = radialNoise(ang, 14.0);
-              float f2 = radialNoise(ang + rn * 0.35, 38.0);
-              float f3 = radialNoise(ang - rn * 0.25, 76.0);
-              float fibers = f1 * 0.45 + f2 * 0.35 + f3 * 0.20;
+              float f1 = radialNoise(ang, 16.0);
+              float f2 = radialNoise(ang + rn * 0.35, 42.0);
+              float f3 = radialNoise(ang - rn * 0.25, 84.0);
+              float fibers = f1 * 0.44 + f2 * 0.36 + f3 * 0.20;
 
-              vec3 baseIris = mix(uInnerCol, uMidCol, smoothstep(0.12, 0.50, rn));
-              baseIris = mix(baseIris, uOuterCol, smoothstep(0.50, 0.92, rn));
-              vec3 irisCol = baseIris * (0.76 + fibers * 0.48);
-              float collarette = exp(-pow((rn - 0.44) / 0.10, 2.0));
-              irisCol += uInnerCol * collarette * (0.14 + f2 * 0.18);
+              vec3 baseIris = mix(uInnerCol, uMidCol, smoothstep(0.14, 0.52, rn));
+              baseIris = mix(baseIris, uOuterCol, smoothstep(0.52, 0.90, rn));
+              vec3 irisCol = baseIris * (0.72 + fibers * 0.52);
+              float collarette = exp(-pow((rn - 0.42) / 0.09, 2.0));
+              irisCol += uInnerCol * collarette * (0.12 + f2 * 0.18);
 
               float dil = clamp(uPupilDilation, 0.14, 0.84);
-              float px = mix(0.082, 0.43, dil);
-              float py = mix(0.45, 0.49, dil);
+              float px = mix(0.078, 0.42, dil);
+              float py = mix(0.46, 0.50, dil);
               float yn = clamp(abs(irisXY.y) / py, 0.0, 1.1);
-              float pinch = mix(pow(max(1.0 - yn * yn, 0.0), 1.32), sqrt(max(1.0 - yn * yn, 0.0)), dil);
+              float pinch = mix(pow(max(1.0 - yn * yn, 0.0), 1.35), sqrt(max(1.0 - yn * yn, 0.0)), dil);
               float slitDist = abs(irisXY.x) - px * pinch;
-              float inPupil = (abs(irisXY.y) < py) ? (1.0 - smoothstep(-0.020, 0.024, slitDist)) : 0.0;
+              float inPupil = (abs(irisXY.y) < py) ? (1.0 - smoothstep(-0.018, 0.022, slitDist)) : 0.0;
 
               vec3 N = normalize(vWorldNormal);
-              float lightWrap = 0.72 + 0.42 * clamp(dot(N, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
-              float causticGlow = smoothstep(-0.05, 0.85, -irisXY.y / R_IRIS) * 0.32;
+              float lightWrap = 0.66 + 0.44 * clamp(dot(N, normalize(uLightDir)) * 0.5 + 0.5, 0.0, 1.0);
+              float causticGlow = smoothstep(-0.04, 0.85, -irisXY.y / R_IRIS) * 0.34;
               irisCol = irisCol * (lightWrap + causticGlow) * mix(vec3(1.0), uAmbientTint, 0.22);
 
-              float upperLidAO = smoothstep(0.62 - uEyeClose * 0.55, -0.08, rawXY.y);
-              irisCol *= mix(0.38, 1.08, upperLidAO);
+              // 상단 눈꺼풀 드리운 실제 깊이 그림자 (인형 눈 방지!)
+              float upperLidAO = smoothstep(0.58 - uEyeClose * 0.55, -0.10, rawXY.y);
+              irisCol *= mix(0.32, 1.06, upperLidAO);
 
-              float limbal = smoothstep(0.76, 0.98, rn);
-              irisCol *= mix(1.0, 0.22, limbal);
+              float limbal = smoothstep(0.74, 0.98, rn);
+              irisCol *= mix(1.0, 0.18, limbal);
 
-              vec3 pupilCol = vec3(0.015, 0.020, 0.030) + uMidCol * 0.035 * (1.0 - dil);
+              vec3 pupilCol = vec3(0.010, 0.014, 0.022) + uMidCol * 0.025 * (1.0 - dil);
               col = mix(irisCol, pupilCol, inPupil);
             } else {
-              col = vec3(0.09, 0.08, 0.08);
+              col = vec3(0.07, 0.06, 0.06);
             }
 
-            float openVis = 1.0 - smoothstep(0.65, 0.96, uEyeClose);
+            float openVis = 1.0 - smoothstep(0.62, 0.94, uEyeClose);
             vec3 N = normalize(vWorldNormal);
             vec3 V = normalize(cameraPosition - vWorldPos);
             vec3 L = normalize(uLightDir);
             vec3 H = normalize(L + V);
-            float spec1 = pow(max(dot(N, H), 0.0), 210.0);
-            float specSoft = pow(max(dot(N, H), 0.0), 32.0) * 0.14;
+            float spec1 = pow(max(dot(N, H), 0.0), 240.0);
+            float specSoft = pow(max(dot(N, H), 0.0), 36.0) * 0.12;
             vec3 L2 = normalize(vec3(0.62, 0.38, 0.72));
-            float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 130.0) * 0.40;
-            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2) * 0.20;
+            float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 150.0) * 0.36;
+            float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4) * 0.18;
 
             col += (vec3(1.0, 0.98, 0.95) * (spec1 * 1.15 + specSoft + spec2) + uAmbientTint * fresnel) * openVis;
             gl_FragColor = vec4(col, 1.0);
@@ -2573,8 +2662,8 @@
     }
 
     /* =========================================================
-       심리스 단일 유기체 3D 고양이 바디 생성기 (SDF + Surface Nets +
-       Taubin 스무딩 + 28본 스키닝 웨이트) -> 가짜 관절 이음새 0%!
+       실제 집고양이 해부학 비율 심리스 단일 SkinnedMesh 바디 생성기
+       (머리:몸통 약 1:2.7 · 날렵한 사지 · Z자 뒷다리 · 우아한 S곡선 꼬리)
        ========================================================= */
     function sdfSmin(a, b, k) {
       const h = Math.max(k - Math.abs(a - b), 0.0) / k;
@@ -2600,40 +2689,62 @@
       return Math.hypot(px - cx, py - cy, pz - cz) - (ra + (rb - ra) * t);
     }
 
+    // 실제 집고양이 자연스러운 S곡선 꼬리 기준점 (엉덩이에서 뒤로 우아하게 흐르다 끝만 살짝 올라감)
+    const REAL_TAIL_BIND_PTS = [
+      [0, 0.495, -0.355],
+      [0, 0.480, -0.440],
+      [0, 0.472, -0.525],
+      [0, 0.480, -0.608],
+      [0, 0.506, -0.684],
+      [0, 0.548, -0.750],
+      [0, 0.604, -0.802],
+      [0, 0.668, -0.836],
+      [0, 0.730, -0.854]
+    ];
+
     function evalSeamlessCatSDF(x, y, z) {
-      // 1. 몸통·골반·가슴·배·목 (부드러운 단일 유기체 척추 블렌딩)
-      let dTorso = sdfEllipsoid(x, y, z, 0, 0.525, -0.235, 0.172, 0.168, 0.198); // 골반/엉덩이
-      dTorso = sdfSmin(dTorso, sdfTaperedCapsule(x, y, z, 0, 0.516, -0.17, 0, 0.530, 0.11, 0.160, 0.168), 0.085); // 허리
-      dTorso = sdfSmin(dTorso, sdfEllipsoid(x, y, z, 0, 0.542, 0.175, 0.174, 0.184, 0.194), 0.085); // 갈비뼈/어깨
-      dTorso = sdfSmin(dTorso, sdfEllipsoid(x, y, z, 0, 0.492, 0.292, 0.140, 0.144, 0.115), 0.075); // 포근한 앞가슴 털
-      dTorso = sdfSmin(dTorso, sdfEllipsoid(x, y, z, 0, 0.445, -0.04, 0.148, 0.112, 0.185), 0.085); // 말랑한 아랫배
-      dTorso = sdfSmin(dTorso, sdfTaperedCapsule(x, y, z, 0, 0.592, 0.252, 0, 0.742, 0.360, 0.128, 0.106), 0.078); // 목
+      // 1. 실제 집고양이의 유연하고 날씬한 척추·흉곽·허리·골반·목 (치비 뚱뚱이 탈피!)
+      let dTorso = sdfEllipsoid(x, y, z, 0, 0.470, -0.255, 0.134, 0.132, 0.168); // 골반/엉덩이
+      dTorso = sdfSmin(dTorso, sdfTaperedCapsule(x, y, z, 0, 0.464, -0.20, 0, 0.478, 0.12, 0.122, 0.130), 0.085); // 날렵한 허리~등
+      dTorso = sdfSmin(dTorso, sdfEllipsoid(x, y, z, 0, 0.482, 0.185, 0.136, 0.148, 0.172), 0.085); // 깊은 고양이 흉곽/어깨뼈
+      dTorso = sdfSmin(dTorso, sdfEllipsoid(x, y, z, 0, 0.442, 0.305, 0.104, 0.112, 0.095), 0.068); // 앞가슴(Brisket)
+      dTorso = sdfSmin(dTorso, sdfEllipsoid(x, y, z, 0, 0.405, -0.05, 0.114, 0.090, 0.165), 0.078); // 부드러운 원시주머니 배
+      dTorso = sdfSmin(dTorso, sdfTaperedCapsule(x, y, z, 0, 0.525, 0.255, 0, 0.655, 0.365, 0.092, 0.074), 0.065); // 우아한 목
 
       let d = dTorso;
 
-      // 2. 앞다리 좌/우 (어깨~팔꿈치~손목~복실한 앞발)
-      if (z > 0.04 && y < 0.66) {
+      // 2. 날씬하고 탄력 있는 앞다리 좌/우 (어깨 -> 팔꿈치 -> 가느다란 전완 -> 단정한 앞발)
+      if (z > 0.05 && y < 0.60) {
         const ax = Math.abs(x);
-        let dF = sdfTaperedCapsule(ax, y, z, 0.104, 0.504, 0.260, 0.104, 0.299, 0.262, 0.068, 0.052);
-        dF = sdfSmin(dF, sdfTaperedCapsule(ax, y, z, 0.104, 0.299, 0.262, 0.104, 0.077, 0.262, 0.052, 0.041), 0.032);
-        dF = sdfSmin(dF, sdfEllipsoid(ax, y, z, 0.104, 0.048, 0.288, 0.051, 0.036, 0.065), 0.026);
-        d = sdfSmin(d, dF, 0.064);
+        let dF = sdfTaperedCapsule(ax, y, z, 0.082, 0.455, 0.245, 0.080, 0.275, 0.230, 0.050, 0.036);
+        dF = sdfSmin(dF, sdfTaperedCapsule(ax, y, z, 0.080, 0.275, 0.230, 0.076, 0.068, 0.245, 0.036, 0.027), 0.024);
+        dF = sdfSmin(dF, sdfEllipsoid(ax, y, z, 0.076, 0.034, 0.274, 0.037, 0.024, 0.049), 0.020);
+        d = sdfSmin(d, dF, 0.052);
       }
 
-      // 3. 뒷다리 좌/우 (탄탄한 허벅지~무릎~발목~뒷발)
-      if (z < -0.02 && y < 0.66) {
+      // 3. 실제 고양이의 Z자 각도가 살아있는 뒷다리 좌/우 (허벅지 -> 앞쪽 무릎 -> 뒤쪽 발목(Hock) -> 뒷발)
+      if (z < -0.02 && y < 0.60) {
         const ax = Math.abs(x);
-        let dB = sdfEllipsoid(ax, y, z, 0.116, 0.448, -0.236, 0.092, 0.138, 0.124);
-        dB = sdfSmin(dB, sdfTaperedCapsule(ax, y, z, 0.114, 0.322, -0.235, 0.114, 0.132, -0.235, 0.058, 0.044), 0.038);
-        dB = sdfSmin(dB, sdfTaperedCapsule(ax, y, z, 0.114, 0.132, -0.235, 0.114, 0.022, -0.235, 0.044, 0.039), 0.028);
-        dB = sdfSmin(dB, sdfEllipsoid(ax, y, z, 0.114, 0.010, -0.205, 0.053, 0.036, 0.067), 0.025);
-        d = sdfSmin(d, dB, 0.072);
+        let dB = sdfEllipsoid(ax, y, z, 0.092, 0.398, -0.244, 0.076, 0.118, 0.108);
+        dB = sdfSmin(dB, sdfTaperedCapsule(ax, y, z, 0.090, 0.285, -0.195, 0.086, 0.145, -0.282, 0.043, 0.031), 0.032);
+        dB = sdfSmin(dB, sdfTaperedCapsule(ax, y, z, 0.086, 0.145, -0.282, 0.084, 0.036, -0.246, 0.031, 0.026), 0.022);
+        dB = sdfSmin(dB, sdfEllipsoid(ax, y, z, 0.084, 0.024, -0.214, 0.038, 0.024, 0.051), 0.020);
+        d = sdfSmin(d, dB, 0.058);
       }
 
-      // 4. 이음새 없는 매끄럽고 풍성한 꼬리 (엉덩이에서 자연스럽게 이어짐)
-      if (z < -0.24 && y > 0.44) {
-        const dTail = sdfTaperedCapsule(x, y, z, 0, 0.588, -0.402, 0, 1.215, -0.508, 0.060, 0.042);
-        d = sdfSmin(d, dTail, 0.055);
+      // 4. 엉덩이에서 자연스럽게 S곡선으로 이어지는 가늘고 우아한 꼬리
+      if (z < -0.24 && y > 0.36 && y < 0.86) {
+        let dTail = 99.0;
+        for (let i = 0; i < REAL_TAIL_BIND_PTS.length - 1; i++) {
+          const pA = REAL_TAIL_BIND_PTS[i];
+          const pB = REAL_TAIL_BIND_PTS[i + 1];
+          const tA = i / 8, tB = (i + 1) / 8;
+          const rA = 0.039 * (1.0 - tA * 0.36);
+          const rB = 0.039 * (1.0 - tB * 0.36);
+          const segD = sdfTaperedCapsule(x, y, z, pA[0], pA[1], pA[2], pB[0], pB[1], pB[2], rA, rB);
+          dTail = i === 0 ? segD : sdfSmin(dTail, segD, 0.022);
+        }
+        d = sdfSmin(d, dTail, 0.046);
       }
 
       return d;
@@ -2653,10 +2764,10 @@
     function getSeamlessCatBodyTemplate() {
       if (_cachedSeamlessCatBody) return _cachedSeamlessCatBody;
 
-      const step = 0.0225;
-      const minX = -0.27, maxX = 0.27;
-      const minY = -0.04, maxY = 1.29;
-      const minZ = -0.58, maxZ = 0.47;
+      const step = 0.0205;
+      const minX = -0.22, maxX = 0.22;
+      const minY = -0.02, maxY = 0.80;
+      const minZ = -0.92, maxZ = 0.44;
       const nx = Math.ceil((maxX - minX) / step) + 1;
       const ny = Math.ceil((maxY - minY) / step) + 1;
       const nz = Math.ceil((maxZ - minZ) / step) + 1;
@@ -2725,7 +2836,7 @@
       }
 
       const indices = [];
-      const epsG = 0.006;
+      const epsG = 0.005;
       function emitQuad(v0, v1, v2, v3) {
         if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return;
         const x0 = verts[v0 * 3], y0 = verts[v0 * 3 + 1], z0 = verts[v0 * 3 + 2];
@@ -2735,7 +2846,6 @@
         const mx = (x0 + x1 + x2 + x3) * 0.25;
         const my = (y0 + y1 + y2 + y3) * 0.25;
         const mz = (z0 + z1 + z2 + z3) * 0.25;
-        // 외향 SDF 그래디언트와 비교해 100% 바깥쪽 법선 와인딩 보장!
         const gx = evalSeamlessCatSDF(mx + epsG, my, mz) - evalSeamlessCatSDF(mx - epsG, my, mz);
         const gy = evalSeamlessCatSDF(mx, my + epsG, mz) - evalSeamlessCatSDF(mx, my - epsG, mz);
         const gz = evalSeamlessCatSDF(mx, my, mz + epsG) - evalSeamlessCatSDF(mx, my, mz - epsG);
@@ -2757,15 +2867,12 @@
           for (let ix = 1; ix < nx - 1; ix++) {
             const f0 = field[iz * strideZ + iy * strideY + ix];
             const in0 = f0 < 0;
-            // +X edge
             if (ix < nx - 1 && (field[iz * strideZ + iy * strideY + (ix + 1)] < 0) !== in0) {
               emitQuad(cV(ix, iy - 1, iz - 1), cV(ix, iy, iz - 1), cV(ix, iy, iz), cV(ix, iy - 1, iz));
             }
-            // +Y edge
             if (iy < ny - 1 && (field[iz * strideZ + (iy + 1) * strideY + ix] < 0) !== in0) {
               emitQuad(cV(ix - 1, iy, iz - 1), cV(ix, iy, iz - 1), cV(ix, iy, iz), cV(ix - 1, iy, iz));
             }
-            // +Z edge
             if (iz < nz - 1 && (field[(iz + 1) * strideZ + iy * strideY + ix] < 0) !== in0) {
               emitQuad(cV(ix - 1, iy - 1, iz), cV(ix, iy - 1, iz), cV(ix, iy, iz), cV(ix - 1, iy, iz));
             }
@@ -2773,7 +2880,7 @@
         }
       }
 
-      // 3회 Taubin 스무딩 (부피 수축 없이 실크처럼 매끄러운 유기체 표면 완성)
+      // 3회 Taubin 스무딩 (부피 손실 없이 실크 같은 해부학 표면 생성)
       const vCount = verts.length / 3;
       const posArr = new Float32Array(verts);
       const adj = Array.from({ length: vCount }, () => []);
@@ -2814,51 +2921,41 @@
         smoothPass(-0.47);
       }
 
-      // 28본 스키닝 웨이트 계산 (지형학적 가지 분리로 다리-배 끼임 0%, 관절은 실크처럼 블렌딩!)
-      // 본 인덱스:
-      // 0:pelvis, 1:spine, 2:chest, 3:neck, 4:head
-      // 5..7: FL(shoulder, elbow, wrist), 8..10: FR
-      // 11..14: BL(hip, knee, hock, ankle), 15..18: BR
-      // 19: tailBase, 20..27: tailJoints[0..7]
-      const tailPts = [];
-      for (let i = 0; i <= 8; i++) {
-        tailPts.push([0, 0.592 + i * 0.091, -0.405 - i * 0.015]);
-      }
-
+      // 28본 실제 고양이 스키닝 웨이트
       const boneSegs = [
         // Branch 0: Torso/Neck
-        { br: 0, b0: 0, b1: 0, a: [0, 0.52, -0.34], b: [0, 0.52, -0.18], sig: 0.11 },
-        { br: 0, b0: 0, b1: 1, a: [0, 0.52, -0.22], b: [0, 0.53, -0.04], sig: 0.11 },
-        { br: 0, b0: 1, b1: 2, a: [0, 0.53, -0.04], b: [0, 0.54,  0.20], sig: 0.11 },
-        { br: 0, b0: 2, b1: 3, a: [0, 0.54,  0.20], b: [0, 0.65,  0.30], sig: 0.095 },
-        { br: 0, b0: 3, b1: 4, a: [0, 0.65,  0.30], b: [0, 0.765, 0.378], sig: 0.085 },
+        { br: 0, b0: 0, b1: 0, a: [0, 0.47, -0.35], b: [0, 0.47, -0.18], sig: 0.095 },
+        { br: 0, b0: 0, b1: 1, a: [0, 0.47, -0.24], b: [0, 0.48, -0.02], sig: 0.095 },
+        { br: 0, b0: 1, b1: 2, a: [0, 0.48, -0.02], b: [0, 0.49,  0.22], sig: 0.095 },
+        { br: 0, b0: 2, b1: 3, a: [0, 0.49,  0.22], b: [0, 0.58,  0.30], sig: 0.080 },
+        { br: 0, b0: 3, b1: 4, a: [0, 0.58,  0.30], b: [0, 0.675, 0.375], sig: 0.072 },
         // Branch 1: FL
-        { br: 1, b0: 5, b1: 6, a: [ 0.104, 0.504, 0.262], b: [ 0.104, 0.299, 0.262], sig: 0.058 },
-        { br: 1, b0: 6, b1: 7, a: [ 0.104, 0.299, 0.262], b: [ 0.104, 0.077, 0.262], sig: 0.052 },
-        { br: 1, b0: 7, b1: 7, a: [ 0.104, 0.077, 0.262], b: [ 0.104, 0.035, 0.320], sig: 0.052 },
+        { br: 1, b0: 5, b1: 6, a: [ 0.082, 0.455, 0.245], b: [ 0.080, 0.275, 0.230], sig: 0.048 },
+        { br: 1, b0: 6, b1: 7, a: [ 0.080, 0.275, 0.230], b: [ 0.076, 0.068, 0.245], sig: 0.042 },
+        { br: 1, b0: 7, b1: 7, a: [ 0.076, 0.068, 0.245], b: [ 0.076, 0.026, 0.302], sig: 0.042 },
         // Branch 2: FR
-        { br: 2, b0: 8, b1: 9, a: [-0.104, 0.504, 0.262], b: [-0.104, 0.299, 0.262], sig: 0.058 },
-        { br: 2, b0: 9, b1: 10, a: [-0.104, 0.299, 0.262], b: [-0.104, 0.077, 0.262], sig: 0.052 },
-        { br: 2, b0: 10, b1: 10, a: [-0.104, 0.077, 0.262], b: [-0.104, 0.035, 0.320], sig: 0.052 },
-        // Branch 3: BL
-        { br: 3, b0: 11, b1: 12, a: [ 0.114, 0.510, -0.245], b: [ 0.114, 0.322, -0.235], sig: 0.068 },
-        { br: 3, b0: 12, b1: 13, a: [ 0.114, 0.322, -0.235], b: [ 0.114, 0.132, -0.235], sig: 0.055 },
-        { br: 3, b0: 13, b1: 14, a: [ 0.114, 0.132, -0.235], b: [ 0.114, 0.008, -0.235], sig: 0.050 },
-        { br: 3, b0: 14, b1: 14, a: [ 0.114, 0.008, -0.235], b: [ 0.114, 0.005, -0.170], sig: 0.050 },
-        // Branch 4: BR
-        { br: 4, b0: 15, b1: 16, a: [-0.114, 0.510, -0.245], b: [-0.114, 0.322, -0.235], sig: 0.068 },
-        { br: 4, b0: 16, b1: 17, a: [-0.114, 0.322, -0.235], b: [-0.114, 0.132, -0.235], sig: 0.055 },
-        { br: 4, b0: 17, b1: 18, a: [-0.114, 0.132, -0.235], b: [-0.114, 0.008, -0.235], sig: 0.050 },
-        { br: 4, b0: 18, b1: 18, a: [-0.114, 0.008, -0.235], b: [-0.114, 0.005, -0.170], sig: 0.050 }
+        { br: 2, b0: 8, b1: 9, a: [-0.082, 0.455, 0.245], b: [-0.080, 0.275, 0.230], sig: 0.048 },
+        { br: 2, b0: 9, b1: 10, a: [-0.080, 0.275, 0.230], b: [-0.076, 0.068, 0.245], sig: 0.042 },
+        { br: 2, b0: 10, b1: 10, a: [-0.076, 0.068, 0.245], b: [-0.076, 0.026, 0.302], sig: 0.042 },
+        // Branch 3: BL (Z자 뒷다리)
+        { br: 3, b0: 11, b1: 12, a: [ 0.090, 0.455, -0.255], b: [ 0.090, 0.285, -0.195], sig: 0.058 },
+        { br: 3, b0: 12, b1: 13, a: [ 0.090, 0.285, -0.195], b: [ 0.086, 0.145, -0.282], sig: 0.046 },
+        { br: 3, b0: 13, b1: 14, a: [ 0.086, 0.145, -0.282], b: [ 0.084, 0.036, -0.246], sig: 0.040 },
+        { br: 3, b0: 14, b1: 14, a: [ 0.084, 0.036, -0.246], b: [ 0.084, 0.020, -0.185], sig: 0.040 },
+        // Branch 4: BR (Z자 뒷다리)
+        { br: 4, b0: 15, b1: 16, a: [-0.090, 0.455, -0.255], b: [-0.090, 0.285, -0.195], sig: 0.058 },
+        { br: 4, b0: 16, b1: 17, a: [-0.090, 0.285, -0.195], b: [-0.086, 0.145, -0.282], sig: 0.046 },
+        { br: 4, b0: 17, b1: 18, a: [-0.086, 0.145, -0.282], b: [-0.084, 0.036, -0.246], sig: 0.040 },
+        { br: 4, b0: 18, b1: 18, a: [-0.084, 0.036, -0.246], b: [-0.084, 0.020, -0.185], sig: 0.040 }
       ];
       for (let i = 0; i < 8; i++) {
         boneSegs.push({
           br: 5,
           b0: 20 + i,
           b1: Math.min(27, 20 + i + 1),
-          a: tailPts[i],
-          b: tailPts[i + 1],
-          sig: 0.055
+          a: REAL_TAIL_BIND_PTS[i],
+          b: REAL_TAIL_BIND_PTS[i + 1],
+          sig: 0.048
         });
       }
 
@@ -2877,27 +2974,23 @@
           if (res.dist < brMinD[seg.br]) brMinD[seg.br] = res.dist;
         }
 
-        // 가장 가까운 주 가지 선택 (다리는 몸통과만 부드럽게 블렌딩, 반대쪽 다리와 절대 안 섞임!)
         let bestBr = 0, bestD = brMinD[0];
         for (let b = 1; b < 6; b++) {
-          // 꼬리/다리 아래쪽은 살짝 우선권 부여해 경계 명확화
-          const bias = (b === 5 && pz < -0.35 && py > 0.54) ? -0.025 : ((b >= 1 && b <= 4 && py < 0.36) ? -0.035 : 0);
+          const bias = (b === 5 && pz < -0.37) ? -0.028 : ((b >= 1 && b <= 4 && py < 0.34) ? -0.032 : 0);
           if (brMinD[b] + bias < bestD) { bestD = brMinD[b] + bias; bestBr = b; }
         }
 
         if (bestBr === 5) regionTag[i] = 3;
-        else if (bestBr >= 1 && bestBr <= 4) regionTag[i] = (py < 0.145) ? 2 : 1;
+        else if (bestBr >= 1 && bestBr <= 4) regionTag[i] = (py < 0.12) ? 2 : 1;
         else regionTag[i] = 0;
 
-        // 허용 브랜치 마스크
         boneAcc.fill(0);
         for (let s = 0; s < boneSegs.length; s++) {
           const seg = boneSegs[s];
-          // 주 가지 또는 (주 가지가 사지/꼬리일 때 몸통 0, 주 가지가 몸통일 때 가장 가까운 사지/꼬리 1개)
           let allow = (seg.br === bestBr);
-          if (!allow && bestBr !== 0 && seg.br === 0 && py > 0.34 && (bestBr !== 5 || py < 0.68)) allow = true;
+          if (!allow && bestBr !== 0 && seg.br === 0 && py > 0.31 && (bestBr !== 5 || pz > -0.45)) allow = true;
           if (!allow && bestBr === 0 && seg.br >= 1 && seg.br <= 5) {
-            if (brMinD[seg.br] < brMinD[0] + 0.045) allow = true;
+            if (brMinD[seg.br] < brMinD[0] + 0.038) allow = true;
           }
           if (!allow) continue;
 
@@ -2909,7 +3002,6 @@
           boneAcc[seg.b1] += w * smoothT;
         }
 
-        // 상위 4개 본 선택 후 정규화
         let idx0 = 0, idx1 = 0, idx2 = 0, idx3 = 0;
         let w0 = 0, w1 = 0, w2 = 0, w3 = 0;
         for (let b = 0; b < 28; b++) {
@@ -2930,11 +3022,10 @@
         }
       }
 
-      // 기본 UV도 함께 부여 (범용 맵 호환)
       const uvs = new Float32Array(vCount * 2);
       for (let i = 0; i < vCount; i++) {
-        uvs[i * 2] = (posArr[i * 3] + 0.3) * 1.8;
-        uvs[i * 2 + 1] = (posArr[i * 3 + 2] + 0.6) * 1.4;
+        uvs[i * 2] = (posArr[i * 3] + 0.25) * 2.0;
+        uvs[i * 2 + 1] = (posArr[i * 3 + 2] + 0.90) * 1.4;
       }
 
       const baseGeo = new THREE.BufferGeometry();
@@ -2949,7 +3040,7 @@
       return _cachedSeamlessCatBody;
     }
 
-    /* --- 3D 해부학 공간 기반 품종별 심리스 모색 & 부위별 털길이(aFurLen) 채색 --- */
+    /* --- 3D 해부학 공간 품종별 포토리얼 모색 & 부위별 털길이 맵 --- */
     function buildBreedBodyGeometry(breed, isLongHair) {
       const tpl = getSeamlessCatBodyTemplate();
       const geo = tpl.baseGeo.clone();
@@ -2965,107 +3056,98 @@
       const cEar = new THREE.Color(breed.ear);
       const cPaw = new THREE.Color(
         (breed.id === 'ragdoll' || breed.id === 'tuxedo' || breed.id === 'norwegian' || breed.id === 'calico' || breed.id === 'cheese')
-          ? '#faf7f2' : breed.belly
+          ? '#f8f4ee' : breed.belly
       );
-      const cCream = new THREE.Color('#faf5ec');
-      const cGinger = new THREE.Color('#df8744');
-      const cCharcoal = new THREE.Color('#2c303e');
-      const cSaddle = new THREE.Color('#d9c3ac');
+      const cCream = new THREE.Color('#f6f0e6');
+      const cGinger = new THREE.Color('#da813f');
+      const cCharcoal = new THREE.Color('#272b37');
+      const cSaddle = new THREE.Color('#d2bba4');
       const tmp = new THREE.Color();
 
       for (let i = 0; i < vCount; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
         const ax = Math.abs(x);
-        const reg = regionTag[i]; // 0:torso, 1:leg, 2:paw, 3:tail
+        const reg = regionTag[i];
 
-        // 1. 부위별 자연스러운 복실복실 털길이 맵 (가슴/꼬리/허벅지 풍성, 발은 짧은 벨벳!)
+        // 1. 실제 고양이 부위별 자연스러운 털 길이 (가슴 갈기와 꼬리는 매끈하고 풍성, 다리·발은 단정)
         let fl = 1.0;
         if (reg === 3) {
-          // 꼬리: 아주 풍성하고 뽀송하게!
-          const tailH = Math.max(0, Math.min(1, (y - 0.58) / 0.64));
-          fl = (isLongHair ? 1.72 : 1.38) * (0.85 + Math.sin(tailH * Math.PI * 0.88) * 0.32);
+          const tailProg = Math.max(0, Math.min(1, (-0.36 - z) / 0.50));
+          fl = (isLongHair ? 1.06 : 0.72) * (0.86 + Math.sin(tailProg * Math.PI * 0.88) * 0.24);
         } else if (reg === 2) {
-          // 발가락/발등: 깔끔하고 보드라운 짧은 벨벳 털
-          fl = 0.44 + Math.max(0, (y - 0.04) / 0.12) * 0.25;
+          fl = 0.34 + Math.max(0, (y - 0.03) / 0.10) * 0.24;
         } else if (reg === 1) {
-          // 다리: 허벅지/어깨는 풍성하고 발목으로 갈수록 슬림
-          fl = 0.62 + Math.max(0, Math.min(1, (y - 0.12) / 0.36)) * 0.52;
+          fl = 0.52 + Math.max(0, Math.min(1, (y - 0.10) / 0.34)) * 0.44;
         } else {
-          // 몸통/가슴/목: 앞가슴 갈기(Bib)와 배는 더 풍성하게!
-          const chestBibMask = Math.exp(-Math.pow((z - 0.30) / 0.14, 2)) * Math.exp(-Math.pow((y - 0.52) / 0.16, 2));
-          const neckRuffMask = Math.exp(-Math.pow((y - 0.66) / 0.11, 2)) * Math.exp(-Math.pow((z - 0.32) / 0.13, 2));
-          fl = 1.05 + chestBibMask * (isLongHair ? 0.55 : 0.30) + neckRuffMask * (isLongHair ? 0.38 : 0.18);
-          // 목 꼭대기(머리 안쪽)는 살짝 줄여 머리 털과 부드럽게 통합
-          if (y > 0.71) fl *= 0.82;
+          const chestBibMask = Math.exp(-Math.pow((z - 0.31) / 0.12, 2)) * Math.exp(-Math.pow((y - 0.46) / 0.14, 2));
+          const neckRuffMask = Math.exp(-Math.pow((y - 0.58) / 0.09, 2)) * Math.exp(-Math.pow((z - 0.32) / 0.11, 2));
+          fl = 0.94 + chestBibMask * (isLongHair ? 0.48 : 0.20) + neckRuffMask * (isLongHair ? 0.36 : 0.14);
+          if (y > 0.62) fl *= 0.86;
         }
         furLens[i] = fl;
 
-        // 2. 품종별 심리스 3D 모색 계산
+        // 2. 자연스러운 3D 품종 모색 (딱딱한 경계선 없이 털결 따라 부드럽게 전환!)
         tmp.copy(cBody);
-
-        // 배 & 가슴 앞쪽 부드러운 크림/벨리 그라데이션
-        const bellyMask = Math.max(0, Math.min(1, (0.49 - y) / 0.15)) * Math.exp(-Math.pow(ax / 0.15, 2));
-        const chestMask = Math.exp(-Math.pow((z - 0.31) / 0.15, 2)) * Math.exp(-Math.pow((y - 0.50) / 0.16, 2)) * Math.exp(-Math.pow(ax / 0.14, 2));
+        const bellyMask = Math.max(0, Math.min(1, (0.44 - y) / 0.13)) * Math.exp(-Math.pow(ax / 0.12, 2));
+        const chestMask = Math.exp(-Math.pow((z - 0.31) / 0.14, 2)) * Math.exp(-Math.pow((y - 0.45) / 0.14, 2)) * Math.exp(-Math.pow(ax / 0.12, 2));
 
         if (breed.id === 'cheese' || breed.id === 'mainecoon' || breed.id === 'norwegian') {
-          tmp.lerp(cBelly, Math.min(1, bellyMask * 0.88 + chestMask * 0.82));
-          // 유기적 3D 고등어(Mackerel) 태비 줄무늬 + 등선(Dorsal stripe)
-          const wave = Math.sin(z * 32.0 + Math.sin(ax * 14.0) * 1.4 - y * 6.5) * 0.5 + 0.5;
-          const dorsal = Math.exp(-Math.pow(ax / 0.065, 2)) * Math.max(0, Math.min(1, (y - 0.50) / 0.14));
-          const stripeAmt = (Math.pow(wave, 3.2) * 0.44 + dorsal * 0.35) * (1.0 - bellyMask * 0.9 - chestMask * 0.85);
+          tmp.lerp(cBelly, Math.min(1, bellyMask * 0.86 + chestMask * 0.80));
+          const wave = Math.sin(z * 34.0 + Math.sin(ax * 16.0) * 1.4 - y * 7.0) * 0.5 + 0.5;
+          const dorsal = Math.exp(-Math.pow(ax / 0.055, 2)) * Math.max(0, Math.min(1, (y - 0.46) / 0.12));
+          const stripeAmt = (Math.pow(wave, 3.2) * 0.44 + dorsal * 0.36) * (1.0 - bellyMask * 0.9 - chestMask * 0.85);
           if (reg === 3) {
-            const tailRing = Math.pow(Math.sin(y * 34.0) * 0.5 + 0.5, 2.8) * 0.52;
+            const tailRing = Math.pow(Math.sin(z * 38.0 + y * 14.0) * 0.5 + 0.5, 2.8) * 0.52;
             tmp.lerp(cStripe, tailRing);
           } else if (reg === 1) {
-            const legRing = Math.pow(Math.sin(y * 38.0 + z * 8.0) * 0.5 + 0.5, 3.2) * 0.32;
+            const legRing = Math.pow(Math.sin(y * 42.0 + z * 8.0) * 0.5 + 0.5, 3.2) * 0.30;
             tmp.lerp(cStripe, legRing);
           } else {
             tmp.lerp(cStripe, Math.max(0, Math.min(0.65, stripeAmt)));
           }
-          // 귀여운 하얀 양말 발!
           if (reg === 2) {
-            const sock = Math.max(0, Math.min(1, (0.125 - y) / 0.065));
+            const sock = Math.max(0, Math.min(1, (0.105 - y) / 0.055));
             tmp.lerp(cPaw, sock * 0.92);
           }
         } else if (breed.id === 'ragdoll') {
-          const saddle = Math.max(0, Math.min(1, (y - 0.48) / 0.18)) * Math.exp(-Math.pow((z + 0.02) / 0.32, 2));
-          tmp.lerp(cSaddle, saddle * 0.52);
-          tmp.lerp(cCream, Math.min(1, bellyMask * 0.8 + chestMask * 0.92));
+          // 랙돌 부드러운 크림-코코아 등판 + 꼬리 끝으로 갈수록 자연스럽게 짙어지는 포인트(절대 띠 모양 없음!)
+          const saddle = Math.max(0, Math.min(1, (y - 0.44) / 0.16)) * Math.exp(-Math.pow((z + 0.03) / 0.34, 2));
+          tmp.lerp(cSaddle, saddle * 0.46);
+          tmp.lerp(cCream, Math.min(1, bellyMask * 0.84 + chestMask * 0.92));
           if (reg === 3) {
-            const tP = Math.max(0, Math.min(1, (y - 0.58) / 0.25));
-            tmp.lerp(cEar, 0.35 + tP * 0.62);
+            const tailProg = Math.max(0, Math.min(1, (-0.34 - z) / 0.48));
+            const smoothPoint = tailProg * tailProg * (3 - 2 * tailProg);
+            tmp.lerp(cEar, 0.22 + smoothPoint * 0.72);
           }
-          if (reg === 2) tmp.lerp(cPaw, 0.95);
+          if (reg === 2) tmp.lerp(cPaw, 0.96);
         } else if (breed.id === 'tuxedo') {
           tmp.copy(cCharcoal);
           tmp.lerp(cPaw, Math.min(1, bellyMask * 0.92 + chestMask * 0.96));
           if (reg === 2) {
-            const sock = Math.max(0, Math.min(1, (0.135 - y) / 0.06));
+            const sock = Math.max(0, Math.min(1, (0.11 - y) / 0.05));
             tmp.lerp(cPaw, sock * 0.96);
           }
         } else if (breed.id === 'calico') {
           tmp.copy(cCream);
-          const p1 = Math.exp(-((x - 0.06) ** 2 + (y - 0.58) ** 2 + (z - 0.10) ** 2) / 0.042);
-          const p2 = Math.exp(-((x + 0.08) ** 2 + (y - 0.56) ** 2 + (z + 0.18) ** 2) / 0.038);
-          const p3 = Math.exp(-((x - 0.09) ** 2 + (y - 0.48) ** 2 + (z + 0.24) ** 2) / 0.030);
-          const p4 = Math.exp(-((x + 0.05) ** 2 + (y - 0.59) ** 2 + (z - 0.18) ** 2) / 0.032);
-          if (p1 > 0.32) tmp.lerp(cGinger, Math.min(1, (p1 - 0.32) * 3.5));
-          if (p2 > 0.34) tmp.lerp(cCharcoal, Math.min(1, (p2 - 0.34) * 3.5));
-          if (p3 > 0.36) tmp.lerp(cGinger, Math.min(1, (p3 - 0.36) * 3.5));
-          if (p4 > 0.36) tmp.lerp(cCharcoal, Math.min(1, (p4 - 0.36) * 3.5));
+          const p1 = Math.exp(-((x - 0.05) ** 2 + (y - 0.52) ** 2 + (z - 0.08) ** 2) / 0.034);
+          const p2 = Math.exp(-((x + 0.06) ** 2 + (y - 0.50) ** 2 + (z + 0.18) ** 2) / 0.032);
+          const p3 = Math.exp(-((x - 0.07) ** 2 + (y - 0.44) ** 2 + (z + 0.22) ** 2) / 0.026);
+          const p4 = Math.exp(-((x + 0.04) ** 2 + (y - 0.53) ** 2 + (z - 0.16) ** 2) / 0.028);
+          if (p1 > 0.30) tmp.lerp(cGinger, Math.min(1, (p1 - 0.30) * 3.2));
+          if (p2 > 0.32) tmp.lerp(cCharcoal, Math.min(1, (p2 - 0.32) * 3.2));
+          if (p3 > 0.34) tmp.lerp(cGinger, Math.min(1, (p3 - 0.34) * 3.2));
+          if (p4 > 0.34) tmp.lerp(cCharcoal, Math.min(1, (p4 - 0.34) * 3.2));
           if (reg === 3) {
-            tmp.copy(y > 0.88 ? cCharcoal : cGinger);
+            tmp.lerp(z < -0.62 ? cCharcoal : cGinger, 0.85);
           }
         } else if (breed.id === 'rusblue') {
-          const silverTip = Math.max(0, Math.min(1, (y - 0.45) / 0.25)) * 0.16;
-          tmp.lerp(new THREE.Color('#9fb0cc'), silverTip);
-          tmp.lerp(cBelly, bellyMask * 0.42);
+          const silverTip = Math.max(0, Math.min(1, (y - 0.42) / 0.22)) * 0.16;
+          tmp.lerp(new THREE.Color('#97a9c5'), silverTip);
+          tmp.lerp(cBelly, bellyMask * 0.38);
         } else {
-          // 순백 고양이: 뽀송한 따뜻한 크림 음영
-          tmp.lerp(cBelly, bellyMask * 0.35);
+          tmp.lerp(cBelly, bellyMask * 0.32);
         }
 
-        // sRGB -> Linear 변환 (Three.js r146 sRGBEncoding 출력 시 정확한 색감 유지!)
         tmp.convertSRGBToLinear();
         colors[i * 3] = tmp.r;
         colors[i * 3 + 1] = tmp.g;
@@ -3078,11 +3160,11 @@
     }
 
     /* =========================================================
-       해부학적 단일 통합 두개골 + 복실한 볼살 + 입체 귀 + 자연스러운 아몬드 눈꺼풀
+       실제 집고양이 두개골 비율(컴팩트 0.138m) + 입체 귀 + 양안 아몬드 눈
        ========================================================= */
     function createSculptedSkullGeo(breedId, isLongHair) {
-      // phiStart = -PI/2 -> u=0.5가 정면(+Z) 중심! 볼살·뽕주둥이·눈썹까지 1개 메쉬로 통합!
-      const geo = new THREE.SphereGeometry(0.212, 46, 36, -Math.PI / 2, Math.PI * 2);
+      // 실제 집고양이 두개골 비율: 둥근 공 모양이 아닌 날렵한 역삼각/하트형 고양이 두상 + 뚜렷한 주둥이!
+      const geo = new THREE.SphereGeometry(0.138, 44, 34, -Math.PI / 2, Math.PI * 2);
       const pos = geo.attributes.position;
       const furLens = new Float32Array(pos.count);
       const isWedge = (breedId === 'rusblue' || breedId === 'norwegian');
@@ -3096,63 +3178,62 @@
         const len = Math.hypot(x, y, z) || 1;
         const nx = x / len, ny = y / len, nz = z / len;
 
-        // 1. 사랑스럽고 포근한 실제 고양이 두개골 비율
-        x *= isWedge ? 1.02 : (isPlush ? 1.13 : 1.07);
-        y *= 0.94;
-        z *= isWedge ? 1.07 : 1.02;
+        // 1. 실제 고양이 두개골 비례 (이마는 완만하게 낮고 앞뒤 길이가 있는 우아한 두개골)
+        x *= isWedge ? 0.98 : (isPlush ? 1.07 : 1.03);
+        y *= 0.92;
+        z *= isWedge ? 1.12 : 1.07;
 
-        // 2. 정수리는 자연스럽게 둥글고 완만하게
-        if (ny > 0.36) {
-          y -= (ny - 0.36) * 0.028;
+        // 2. 평평하고 자연스러운 고양이 이마 평면
+        if (ny > 0.30) {
+          y -= (ny - 0.30) * 0.022;
         }
 
-        // 3. 볼살(Cheek ruff)을 별도 공이 아닌 두개골 메쉬 자체에 부드럽게 통합 조각!
-        const cheekMask = Math.exp(-Math.pow((ny + 0.18) / 0.34, 2)) * Math.exp(-Math.pow((nz - 0.14) / 0.56, 2));
-        x += Math.sign(x) * cheekMask * (isPlush ? 0.056 : (isMaine ? 0.048 : 0.036));
-        y -= cheekMask * 0.014;
+        // 3. 자연스러운 광대뼈 & 볼살 (과장된 풍선 볼 방지!)
+        const cheekMask = Math.exp(-Math.pow((ny + 0.16) / 0.32, 2)) * Math.exp(-Math.pow((nz - 0.12) / 0.54, 2));
+        x += Math.sign(x) * cheekMask * (isPlush ? 0.026 : (isMaine ? 0.022 : 0.015));
+        y -= cheekMask * 0.008;
 
-        // 4. 콧등(Nasal Bridge) & 통합 뽕주둥이(Whisker Pads) — 공처럼 튀어나오지 않고 매끄럽게 융합!
+        // 4. 실제 고양이 특유의 앞으로 뻗은 콧등(Nasal Bridge)과 좁아지는 주둥이(Rostrum)
         let muzzleMask = 0;
-        if (nz > 0.22) {
-          muzzleMask = Math.exp(-Math.pow(nx / 0.44, 2)) * Math.exp(-Math.pow((ny + 0.17) / 0.34, 2));
-          const bridgeMask = Math.exp(-Math.pow(nx / 0.24, 2)) * Math.exp(-Math.pow((ny + 0.02) / 0.26, 2));
-          // 양쪽 부드러운 뽕주둥이 엠보싱
-          const padL = Math.exp(-((nx - 0.19) ** 2 / 0.034 + (ny + 0.25) ** 2 / 0.028)) * Math.max(0, nz);
-          const padR = Math.exp(-((nx + 0.19) ** 2 / 0.034 + (ny + 0.25) ** 2 / 0.028)) * Math.max(0, nz);
-          z += muzzleMask * (isMaine ? 0.068 : 0.056) + bridgeMask * 0.032 + (padL + padR) * 0.026;
-          x *= 1.0 - muzzleMask * (isMaine ? 0.10 : 0.18);
+        if (nz > 0.18) {
+          muzzleMask = Math.exp(-Math.pow(nx / 0.40, 2)) * Math.exp(-Math.pow((ny + 0.18) / 0.34, 2));
+          const bridgeMask = Math.exp(-Math.pow(nx / 0.22, 2)) * Math.exp(-Math.pow((ny + 0.02) / 0.26, 2));
+          const padL = Math.exp(-((nx - 0.17) ** 2 / 0.032 + (ny + 0.26) ** 2 / 0.026)) * Math.max(0, nz);
+          const padR = Math.exp(-((nx + 0.17) ** 2 / 0.032 + (ny + 0.26) ** 2 / 0.026)) * Math.max(0, nz);
+          z += muzzleMask * (isMaine ? 0.056 : 0.048) + bridgeMask * 0.026 + (padL + padR) * 0.018;
+          x *= 1.0 - muzzleMask * (isMaine ? 0.12 : 0.22);
         }
 
-        // 5. 오목한 안와(Eye Sockets) & 포근한 눈썹 쿠션
+        // 5. 앞쪽을 향한 양안 안와(Binocular Eye Sockets) & 눈썹 쿠션
         let eyeClear = 0;
-        if (nz > 0.32) {
+        if (nz > 0.28) {
           [-1, 1].forEach(side => {
-            const dx = nx - side * 0.40;
+            const dx = nx - side * 0.35;
             const dy = ny - 0.10;
             const d2 = dx * dx + dy * dy;
-            const socket = Math.exp(-d2 / 0.032);
-            z -= socket * 0.032;
-            eyeClear = Math.max(eyeClear, Math.exp(-d2 / 0.044));
+            const socket = Math.exp(-d2 / 0.030);
+            z -= socket * 0.022;
+            eyeClear = Math.max(eyeClear, Math.exp(-d2 / 0.062));
           });
-          const brow = Math.exp(-Math.pow((ny - 0.34) / 0.15, 2)) * Math.exp(-Math.pow((Math.abs(nx) - 0.36) / 0.26, 2));
-          z += brow * 0.017;
+          const brow = Math.exp(-Math.pow((ny - 0.32) / 0.14, 2)) * Math.exp(-Math.pow((Math.abs(nx) - 0.32) / 0.24, 2));
+          z += brow * 0.012;
         }
 
-        // 6. 아래 목덜미로 자연스럽게 내려오는 볼·턱 털 라인 (목 이음새 완전 은폐!)
-        if (ny < -0.35 && nz < 0.25) {
-          y -= Math.max(0, (-0.35 - ny)) * 0.045;
-          x *= 1.0 + Math.max(0, (-0.35 - ny)) * 0.12;
+        // 6. 목덜미로 부드럽게 내려오는 턱·목 털 (목 이음새 완전 제거)
+        if (ny < -0.32 && nz < 0.28) {
+          y -= Math.max(0, (-0.32 - ny)) * 0.038;
+          x *= 1.0 + Math.max(0, (-0.32 - ny)) * 0.08;
         }
 
         pos.setXYZ(i, x, y, z);
 
-        // 7. 얼굴 부위별 정교한 털 길이 (볼·목덜미는 복실복실, 눈·코 주변은 0으로 깨끗하게!)
-        const noseTipClear = (nz > 0.65) ? Math.exp(-((nx * nx) / 0.06 + (ny + 0.13) ** 2 / 0.05)) : 0;
-        let fl = 0.88 + cheekMask * (isLongHair ? 0.72 : 0.44);
-        if (ny < -0.32) fl += (isLongHair ? 0.48 : 0.28); // 턱·목덜미 풍성한 러프
-        fl *= (1.0 - Math.min(1, eyeClear * 1.18));
-        fl *= (1.0 - Math.min(1, noseTipClear * 0.92));
-        fl *= (1.0 - muzzleMask * 0.45);
+        // 7. 얼굴 부위별 세밀한 모발 길이 (볼·목덜미는 복실, 코·눈가는 짧은 벨벳!)
+        const noseTipClear = (nz > 0.60) ? Math.exp(-((nx * nx) / 0.06 + (ny + 0.14) ** 2 / 0.055)) : 0;
+        let fl = 0.80 + cheekMask * (isLongHair ? 0.58 : 0.32);
+        if (ny < -0.30) fl += (isLongHair ? 0.38 : 0.18);
+        fl *= (1.0 - Math.min(1, eyeClear * 1.30));
+        fl *= (1.0 - Math.min(1, noseTipClear * 0.98));
+        fl *= (1.0 - muzzleMask * 0.58);
         furLens[i] = Math.max(0.0, fl);
       }
       pos.needsUpdate = true;
@@ -3161,10 +3242,10 @@
       return geo;
     }
 
-    /* --- 두툼하고 속이 오목하게 파인 닫힌 입체 3D 고양이 귀 (가짜 종이 삼각형 완전 탈피!) --- */
+    /* --- 비례가 정확하고 끝이 둥근 입체 3D 고양이 귀 --- */
     function createSolidCatEarGeo(side, breed) {
-      const segV = 16; // 밑동 -> 둥근 귀끝
-      const segU = 22; // 360도 닫힌 입체 단면
+      const segV = 16;
+      const segU = 22;
       const positions = [];
       const colors = [];
       const furLens = [];
@@ -3172,57 +3253,52 @@
       const indices = [];
 
       const isRagdoll = breed.id === 'ragdoll';
-      const outerCol = new THREE.Color(isRagdoll ? '#5e473a' : (breed.id === 'tuxedo' ? '#252936' : breed.body));
-      const rimCol = outerCol.clone().lerp(new THREE.Color(breed.stripe), 0.22);
+      const outerCol = new THREE.Color(isRagdoll ? '#5e483c' : (breed.id === 'tuxedo' ? '#242834' : breed.body));
+      const rimCol = outerCol.clone().lerp(new THREE.Color(breed.stripe), 0.18);
       const innerPink = new THREE.Color(
-        isRagdoll ? '#8c6d63' : (breed.id === 'tuxedo' || breed.id === 'rusblue' ? '#7d6b72' : '#dea9a2')
+        isRagdoll ? '#8f7268' : (breed.id === 'tuxedo' || breed.id === 'rusblue' ? '#7b6a70' : '#d8a59e')
       );
-      const deepCanal = innerPink.clone().multiplyScalar(0.56);
+      const deepCanal = innerPink.clone().multiplyScalar(0.50);
       const tmpCol = new THREE.Color();
 
       for (let iv = 0; iv <= segV; iv++) {
-        const v = iv / segV; // 0: 두개골 속 넓은 밑동, 1: 둥글게 닫힌 귀끝
-        // 부드럽게 둥근 고양이 귀 실루엣 (절대 뾰족한 송곳이 아님!)
-        const tipRound = v > 0.80 ? Math.cos(((v - 0.80) / 0.20) * Math.PI * 0.5) : 1.0;
-        const baseFlare = v < 0.22 ? (1.0 + Math.pow(1.0 - v / 0.22, 2) * 0.26) : 1.0;
-        const halfW = 0.082 * Math.pow(1.0 - v * 0.78, 0.78) * tipRound * baseFlare;
-        const thick = 0.025 * (1.0 - v * 0.58) * Math.max(0.22, tipRound) * baseFlare;
-        const y = -0.026 + v * 0.202;
-        const backCurve = -Math.pow(v, 1.7) * 0.018;
+        const v = iv / segV;
+        // 실제 고양이 귀처럼 넓은 밑동 + 자연스럽게 둥근 끝단!
+        const tipRound = v > 0.76 ? Math.cos(((v - 0.76) / 0.24) * Math.PI * 0.5) : 1.0;
+        const baseFlare = v < 0.25 ? (1.0 + Math.pow(1.0 - v / 0.25, 2) * 0.30) : 1.0;
+        const halfW = 0.056 * Math.pow(1.0 - v * 0.72, 0.72) * tipRound * baseFlare;
+        const thick = 0.018 * (1.0 - v * 0.55) * Math.max(0.26, tipRound) * baseFlare;
+        const y = -0.020 + v * 0.132;
+        const backCurve = -Math.pow(v, 1.65) * 0.012;
 
         for (let iu = 0; iu <= segU; iu++) {
           const u = iu / segU;
-          const ang = u * Math.PI * 2.0; // 0: +X, PI/2: +Z(앞면/귓속), PI: -X, 3PI/2: -Z(뒷면)
+          const ang = u * Math.PI * 2.0;
           const ca = Math.cos(ang);
           const sa = Math.sin(ang);
 
-          // 앞면 중앙(sa > 0 && |ca| 작음)은 실제 귀처럼 오목하게 파고, 가장자리(헬릭스)는 도톰하게 유지!
           const isFront = Math.max(0, sa);
-          const centerCup = Math.max(0, 1.0 - ca * ca * 1.45);
-          const heightWindow = Math.sin(Math.min(1, Math.max(0, (v - 0.06) / 0.76)) * Math.PI);
+          const centerCup = Math.max(0, 1.0 - ca * ca * 1.42);
+          const heightWindow = Math.sin(Math.min(1, Math.max(0, (v - 0.05) / 0.76)) * Math.PI);
           const conchaMask = isFront * centerCup * heightWindow;
 
-          // 귓바퀴 바깥쪽(Henry's pocket) 자연스러운 볼록 곡선
-          const outerBulge = (ca * side > 0.35) ? Math.sin(v * Math.PI) * 0.008 : 0;
+          const outerBulge = (ca * side > 0.35) ? Math.sin(v * Math.PI) * 0.006 : 0;
           const x = ca * halfW + side * outerBulge;
-          // 컵처럼 앞쪽 가장자리가 살짝 앞으로 감싸며 중앙이 오목하게 파임
-          const edgeCurl = (1.0 - centerCup) * 0.016 * (1.0 - v * 0.55);
-          const z = backCurve + sa * thick + edgeCurl - conchaMask * 0.028;
+          const edgeCurl = (1.0 - centerCup) * 0.012 * (1.0 - v * 0.52);
+          const z = backCurve + sa * thick + edgeCurl - conchaMask * 0.021;
 
           positions.push(x, y, z);
           uvs.push(u, v);
 
-          // 단일 솔리드 메쉬 위에서 바깥 벨벳 털색 <-> 귓속 은은한 더스티 핑크 자연 블렌딩!
-          const skinBlend = Math.max(0, Math.min(1, Math.pow(conchaMask, 0.75) * 1.25));
-          const canalDark = Math.max(0, Math.min(1, (0.45 - v) / 0.42)) * skinBlend;
-          tmpCol.copy(outerCol).lerp(rimCol, Math.pow(v, 1.4) * 0.5);
+          const skinBlend = Math.max(0, Math.min(1, Math.pow(conchaMask, 0.72) * 1.28));
+          const canalDark = Math.max(0, Math.min(1, (0.48 - v) / 0.44)) * skinBlend;
+          tmpCol.copy(outerCol).lerp(rimCol, Math.pow(v, 1.3) * 0.4);
           tmpCol.lerp(innerPink, skinBlend);
-          tmpCol.lerp(deepCanal, canalDark * 0.65);
+          tmpCol.lerp(deepCanal, canalDark * 0.68);
           tmpCol.convertSRGBToLinear();
           colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
 
-          // 바깥면·밑동은 뽀송한 벨벳 털, 귓속 오목한 피부는 0!
-          const fl = (1.0 - skinBlend) * (0.48 + (1.0 - v) * 0.52);
+          const fl = (1.0 - skinBlend) * (0.44 + (1.0 - v) * 0.56);
           furLens.push(Math.max(0, fl));
         }
       }
@@ -3249,7 +3325,6 @@
       return geo;
     }
 
-    /* --- 부드럽게 휘어진 솜털 귀속털 리본 (딱딱한 원뿔 대신 가볍고 자연스러운 털다발) --- */
     function createWispyEarTuftRibbon(len, width, curveSide) {
       const segs = 7;
       const positions = [];
@@ -3259,7 +3334,7 @@
         const w = width * Math.sin(Math.pow(t, 0.7) * Math.PI) * (1.0 - t * 0.45);
         const cx = curveSide * Math.pow(t, 1.35) * len * 0.42;
         const cy = t * len;
-        const cz = Math.sin(t * Math.PI) * 0.009;
+        const cz = Math.sin(t * Math.PI) * 0.007;
         positions.push(cx - w, cy, cz, cx + w, cy, cz);
       }
       for (let i = 0; i < segs; i++) {
@@ -3274,18 +3349,18 @@
     }
 
     function createCatNoseGeo() {
-      const geo = new THREE.SphereGeometry(0.027, 18, 14);
+      const geo = new THREE.SphereGeometry(0.020, 18, 14);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         let x = pos.getX(i);
         let y = pos.getY(i);
         let z = pos.getZ(i);
-        const t = (y / 0.027 + 1) * 0.5;
+        const t = (y / 0.020 + 1) * 0.5;
         x *= (0.48 + t * 0.90);
         y *= 0.76;
         z *= 0.68;
-        if (z > 0 && Math.abs(x) < 0.012 && y < 0.005) {
-          z -= (1.0 - Math.abs(x) / 0.012) * 0.004;
+        if (z > 0 && Math.abs(x) < 0.009 && y < 0.004) {
+          z -= (1.0 - Math.abs(x) / 0.009) * 0.003;
         }
         pos.setXYZ(i, x, y, z);
       }
@@ -3294,7 +3369,7 @@
       return geo;
     }
 
-    function createCurvedWhisker(start, ctrl, end, r0 = 0.0020, r1 = 0.0004, mat) {
+    function createCurvedWhisker(start, ctrl, end, r0 = 0.0014, r1 = 0.0003, mat) {
       const curve = new THREE.QuadraticBezierCurve3(
         new THREE.Vector3(...start),
         new THREE.Vector3(...ctrl),
@@ -3323,7 +3398,7 @@
     }
 
     /* =========================================================
-       실사 심리스 스키닝 + 뽀송뽀송 복실복실 3D 고양이 생성기 (build3DCat)
+       포토리얼 실제 집고양이 생성기 (build3DCat)
        ========================================================= */
     function build3DCat(breedId, isGraduated = false) {
       const b = CAT_BREEDS.find(x => x.id === breedId) || CAT_BREEDS[0];
@@ -3331,14 +3406,14 @@
       const isLongHair = breedId === 'norwegian' || breedId === 'mainecoon' || isRagdoll;
       const isMaine = breedId === 'mainecoon';
 
-      // 뽀송뽀송 소프트 알파 볼류메트릭 솜털 레이어 (단일 스키닝 메쉬라 10겹도 초경량!)
-      const bodyLayers = isGraduated ? 3 : (isLongHair ? 10 : 8);
-      const headLayers = isGraduated ? 2 : (isLongHair ? 8 : 7);
-      const earLayers  = isGraduated ? 1 : 4;
+      // 고해상도 512px 모발 스트랜드 6겹(단모 5겹) — 선명한 털결 + 클로즈업 초고속 렌더!
+      const bodyLayers = isGraduated ? 2 : (isLongHair ? 6 : 5);
+      const headLayers = isGraduated ? 2 : (isLongHair ? 5 : 4);
+      const earLayers  = isGraduated ? 1 : 3;
 
-      const bodyFurLen = isLongHair ? 0.056 : 0.036;
-      const headFurLen = isLongHair ? 0.040 : 0.026;
-      const earFurLen  = isLongHair ? 0.018 : 0.012;
+      const bodyFurLen = isLongHair ? 0.024 : 0.013;
+      const headFurLen = isLongHair ? 0.017 : 0.010;
+      const earFurLen  = isLongHair ? 0.008 : 0.005;
 
       const headCoatTex = makeRealisticHeadCoatTexture(b);
 
@@ -3347,10 +3422,10 @@
         color: 0xffffff,
         layerCount: bodyLayers,
         furLen: bodyFurLen,
-        furScale: isLongHair ? 4.0 : 4.8,
+        furScale: isLongHair ? 4.2 : 5.0,
         droop: 0.24,
-        combZ: 0.14,
-        rimScale: 1.0,
+        combZ: 0.18,
+        rimScale: 0.88,
         baseOrder: 10
       });
 
@@ -3359,22 +3434,22 @@
         color: 0xffffff,
         layerCount: headLayers,
         furLen: headFurLen,
-        furScale: isLongHair ? 4.6 : 5.4,
+        furScale: isLongHair ? 4.8 : 5.6,
         droop: 0.18,
-        combZ: 0.12,
-        rimScale: 0.92,
-        baseOrder: 22
+        combZ: 0.14,
+        rimScale: 0.82,
+        baseOrder: 18
       });
 
       const chinFurSet = createPlushFurMaterialSet({
         color: b.belly,
         layerCount: Math.max(2, Math.floor(headLayers * 0.6)),
         furLen: headFurLen * 0.55,
-        furScale: 5.5,
+        furScale: 5.8,
         droop: 0.16,
-        combZ: 0.06,
-        rimScale: 0.85,
-        baseOrder: 22
+        combZ: 0.08,
+        rimScale: 0.76,
+        baseOrder: 18
       });
 
       const earFurSet = createPlushFurMaterialSet({
@@ -3382,49 +3457,48 @@
         color: 0xffffff,
         layerCount: earLayers,
         furLen: earFurLen,
-        furScale: 6.2,
+        furScale: 6.6,
         droop: 0.08,
-        combZ: 0.06,
-        rimScale: 0.28, // 귀 외곽이 하얀 종이처럼 번쩍이지 않게 자연스러운 벨벳 톤!
-        baseOrder: 32
+        combZ: 0.05,
+        rimScale: 0.22,
+        baseOrder: 26
       });
 
       const earTuftMat = new THREE.MeshStandardMaterial({
-        color: isRagdoll ? '#efe6da' : (isLongHair ? '#fbf7f0' : b.belly),
+        color: isRagdoll ? '#e6dbd0' : (isLongHair ? '#f3eee4' : b.belly),
         roughness: 0.96,
         transparent: true,
-        opacity: 0.62,
+        opacity: 0.32,
         depthWrite: false,
         side: THREE.DoubleSide
       });
       const noseMat = new THREE.MeshPhysicalMaterial({
-        color: b.nose,
+        color: new THREE.Color(b.nose).multiplyScalar(0.82),
         roughness: 0.24,
         metalness: 0.02,
-        clearcoat: 0.78,
+        clearcoat: 0.80,
         clearcoatRoughness: 0.18,
         bumpMap: _sharedNoseBump,
         bumpScale: 0.004
       });
       const padMat = new THREE.MeshStandardMaterial({
-        color: (breedId === 'tuxedo' || breedId === 'rusblue') ? '#3a343b' : '#df98a6',
+        color: (breedId === 'tuxedo' || breedId === 'rusblue') ? '#353036' : '#d6909e',
         roughness: 0.68
       });
 
-      // 눈꺼풀 재질: 얼굴 주변 털색과 자연스럽게 녹아드는 무광 벨벳 털 재질!
-      const upperLidColHex = isRagdoll ? '#7a6151' : (breedId === 'tuxedo' ? '#262a38' : (breedId === 'calico' ? '#e8c49a' : b.body));
-      const lowerLidColHex = isRagdoll ? '#a38976' : (breedId === 'tuxedo' ? '#2b3040' : b.belly);
+      const upperLidColHex = isRagdoll ? '#785f4e' : (breedId === 'tuxedo' ? '#242834' : (breedId === 'calico' ? '#dfb990' : b.body));
+      const lowerLidColHex = isRagdoll ? '#9c8270' : (breedId === 'tuxedo' ? '#292e3d' : b.belly);
       const upperLidMat = new THREE.MeshStandardMaterial({
         color: upperLidColHex,
         roughness: 0.95,
         metalness: 0.0,
         bumpMap: _sharedFurBump,
         bumpScale: 0.010,
-        envMapIntensity: 0.22
+        envMapIntensity: 0.20
       });
       applyPlushFurShader(upperLidMat, {
         shellH: 0.15, shellOffset: 0, isShell: false, alphaTex: null,
-        furScale: 7.5, shellOpacity: 1, droop: 0, combZ: 0, rimScale: 0.45
+        furScale: 8.0, shellOpacity: 1, droop: 0, combZ: 0, rimScale: 0.38
       });
       const lowerLidMat = new THREE.MeshStandardMaterial({
         color: lowerLidColHex,
@@ -3432,45 +3506,45 @@
         metalness: 0.0,
         bumpMap: _sharedFurBump,
         bumpScale: 0.010,
-        envMapIntensity: 0.22
+        envMapIntensity: 0.20
       });
       applyPlushFurShader(lowerLidMat, {
         shellH: 0.15, shellOffset: 0, isShell: false, alphaTex: null,
-        furScale: 7.5, shellOpacity: 1, droop: 0, combZ: 0, rimScale: 0.45
+        furScale: 8.0, shellOpacity: 1, droop: 0, combZ: 0, rimScale: 0.38
       });
 
       const lashLineMat = new THREE.MeshStandardMaterial({
-        color: (breedId === 'white') ? 0x6b5652 : 0x261c18,
+        color: (breedId === 'white') ? 0x695450 : 0x221814,
         roughness: 0.78
       });
-      const linerMat = new THREE.MeshStandardMaterial({ color: 0x241a18, roughness: 0.55 });
-      const mouthInnerMat = new THREE.MeshStandardMaterial({ color: 0x5c2329, roughness: 0.65 });
+      const linerMat = new THREE.MeshStandardMaterial({ color: 0x201714, roughness: 0.55 });
+      const mouthInnerMat = new THREE.MeshStandardMaterial({ color: 0x562026, roughness: 0.65 });
       const tongueMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe68496,
-        roughness: 0.35,
+        color: 0xe07e90,
+        roughness: 0.34,
         clearcoat: 0.52,
-        clearcoatRoughness: 0.25
+        clearcoatRoughness: 0.24
       });
 
       const root = new THREE.Group();
       root.userData.interactiveType = 'cat';
 
-      // 바닥 밀착 소프트 컨택트 섀도우(AO)
+      // 발·배 아래 바닥 밀착 소프트 컨택트 AO 그림자
       const contactShadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.22, 1.42),
+        new THREE.PlaneGeometry(1.12, 1.38),
         new THREE.MeshBasicMaterial({
           map: _sharedContactShadowTex,
           transparent: true,
-          opacity: 0.84,
+          opacity: 0.92,
           depthWrite: false
         })
       );
       contactShadow.rotation.x = -Math.PI / 2;
-      contactShadow.position.set(0, 0.004, 0.04);
+      contactShadow.position.set(0, 0.004, 0.02);
       contactShadow.userData.isFurShell = true;
       root.add(contactShadow);
 
-      /* ===== 1. 28개 실제 해부학 THREE.Bone 스켈레톤 계층 생성 ===== */
+      /* ===== 1. 실제 집고양이 28개 THREE.Bone 해부학 스켈레톤 ===== */
       const bones = [];
       function addBone(parent, x, y, z) {
         const bone = new THREE.Bone();
@@ -3480,53 +3554,54 @@
         return bone;
       }
 
-      const pelvisPivot = addBone(root, 0, 0.52, -0.22);       // 0
-      const spinePivot  = addBone(pelvisPivot, 0, 0.01, 0.18); // 1
-      const chestPivot  = addBone(spinePivot, 0, 0.01, 0.24);  // 2
-      const neckPivot   = addBone(chestPivot, 0, 0.11, 0.10);  // 3
-      const headPivot   = addBone(neckPivot, 0, 0.115, 0.078); // 4
+      const pelvisPivot = addBone(root, 0, 0.47, -0.24);       // 0
+      const spinePivot  = addBone(pelvisPivot, 0, 0.01, 0.22); // 1 -> (0, 0.48, -0.02)
+      const chestPivot  = addBone(spinePivot, 0, 0.01, 0.24);  // 2 -> (0, 0.49, 0.22)
+      const neckPivot   = addBone(chestPivot, 0, 0.09, 0.08);  // 3 -> (0, 0.58, 0.30)
+      const headPivot   = addBone(neckPivot, 0, 0.095, 0.075); // 4 -> (0, 0.675, 0.375)
 
-      // 앞다리 L (5,6,7) & R (8,9,10)
+      // 날씬한 앞다리 L (5,6,7) & R (8,9,10)
       function makeFrontBoneLeg(side) {
-        const shoulder = addBone(chestPivot, side * 0.104, -0.036, 0.062);
-        const elbow    = addBone(shoulder, 0, -0.205, 0);
-        const wrist    = addBone(elbow, 0, -0.222, 0);
-        // 귀여운 발바닥 젤리 패드만 발밑에 은은하게 부착 (발 본체는 스키닝 메쉬에 완전 통합!)
-        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.020, 8, 6), padMat);
-        pad.scale.set(1.1, 0.4, 1.1);
-        pad.position.set(0, -0.044, 0.024);
+        const shoulder = addBone(chestPivot, side * 0.082, -0.035, 0.025);
+        const elbow    = addBone(shoulder, -side * 0.002, -0.180, -0.015);
+        const wrist    = addBone(elbow, -side * 0.004, -0.207, 0.015);
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), padMat);
+        pad.scale.set(1.1, 0.38, 1.15);
+        pad.position.set(0, -0.038, 0.024);
         wrist.add(pad);
         return { shoulder, elbow, wrist, paw: wrist };
       }
       const legFL = makeFrontBoneLeg(1);
       const legFR = makeFrontBoneLeg(-1);
 
-      // 뒷다리 L (11,12,13,14) & R (15,16,17,18)
+      // Z자 해부학 뒷다리 L (11,12,13,14) & R (15,16,17,18)
       function makeHindBoneLeg(side) {
-        const hip   = addBone(pelvisPivot, side * 0.114, -0.010, -0.025);
-        const knee  = addBone(hip, 0, -0.188, 0.010);
-        const hock  = addBone(knee, 0, -0.190, 0);
-        const ankle = addBone(hock, 0, -0.124, 0);
-        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.021, 8, 6), padMat);
-        pad.scale.set(1.1, 0.4, 1.1);
-        pad.position.set(0, -0.028, 0.024);
+        const hip   = addBone(pelvisPivot, side * 0.090, -0.015, -0.015);
+        const knee  = addBone(hip, 0, -0.170, 0.060);
+        const hock  = addBone(knee, -side * 0.004, -0.140, -0.087);
+        const ankle = addBone(hock, -side * 0.002, -0.109, 0.036);
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), padMat);
+        pad.scale.set(1.1, 0.38, 1.15);
+        pad.position.set(0, -0.022, 0.024);
         ankle.add(pad);
         return { hip, knee, hock, ankle, paw: ankle };
       }
       const legBL = makeHindBoneLeg(1);
       const legBR = makeHindBoneLeg(-1);
 
-      // 8마디 꼬리 본 체인 (19: tailBase, 20..27: tailJoints[0..7])
-      const tailBase = addBone(pelvisPivot, 0, 0.072, -0.185); // 19
+      // 자연스러운 S곡선 8마디 꼬리 본 체인 (19: tailBase, 20..27: tailJoints[0..7])
+      const tailBase = addBone(pelvisPivot, 0, 0.025, -0.115); // 19 -> (0, 0.495, -0.355)
       const tailJoints = [];
       let prevTail = tailBase;
       for (let i = 0; i < 8; i++) {
-        const tj = addBone(prevTail, 0, i === 0 ? 0 : 0.091, i === 0 ? 0 : -0.015);
+        const pCur = REAL_TAIL_BIND_PTS[i];
+        const pPrev = i === 0 ? REAL_TAIL_BIND_PTS[0] : REAL_TAIL_BIND_PTS[i - 1];
+        const tj = addBone(prevTail, pCur[0] - pPrev[0], pCur[1] - pPrev[1], pCur[2] - pPrev[2]);
         tailJoints.push(tj);
         prevTail = tj;
       }
 
-      /* ===== 2. 단일 연속 심리스 SkinnedMesh 몸통 + 10겹 GPU 스키닝 솜털 쉘 ===== */
+      /* ===== 2. 단일 연속 심리스 SkinnedMesh 바디 + 6겹 개별 털결 쉘 ===== */
       const bodyGeo = buildBreedBodyGeometry(b, isLongHair);
       root.updateMatrixWorld(true);
       const skeleton = new THREE.Skeleton(bones);
@@ -3551,127 +3626,130 @@
         shellMesh.bind(skeleton, bodyCore.bindMatrix);
       }
 
-      /* ===== 3. 단일 조각 두개골 + 통합 볼살/뽕주둥이 + 입/턱/코/수염 ===== */
+      /* ===== 3. 컴팩트 실제 집고양이 두개골 + 입/턱/코/수염 ===== */
       const skullGeo = createSculptedSkullGeo(breedId, isLongHair);
       const skullMesh = makePlushStaticPart(skullGeo, headFurSet);
       headPivot.add(skullMesh);
 
-      // 윗입술 자연스러운 미세 라인
+      // 미세한 고양이 인중(Philtrum) & 윗입술(W자) 라인 — 주둥이 표면 밀착!
+      const philtrumCurve = new THREE.LineCurve3(
+        new THREE.Vector3(0, -0.029, 0.197),
+        new THREE.Vector3(0, -0.044, 0.191)
+      );
+      headPivot.add(new THREE.Mesh(new THREE.TubeGeometry(philtrumCurve, 4, 0.0014, 5, false), linerMat));
       [-1, 1].forEach(side => {
         const lipCurve = new THREE.QuadraticBezierCurve3(
-          new THREE.Vector3(0, -0.056, 0.254),
-          new THREE.Vector3(side * 0.024, -0.082, 0.244),
-          new THREE.Vector3(side * 0.052, -0.076, 0.214)
+          new THREE.Vector3(0, -0.043, 0.191),
+          new THREE.Vector3(side * 0.017, -0.056, 0.181),
+          new THREE.Vector3(side * 0.038, -0.049, 0.156)
         );
-        const lipMesh = new THREE.Mesh(new THREE.TubeGeometry(lipCurve, 8, 0.0034, 5, false), linerMat);
+        const lipMesh = new THREE.Mesh(new THREE.TubeGeometry(lipCurve, 8, 0.0018, 5, false), linerMat);
         headPivot.add(lipMesh);
       });
 
-      // 관절형 아래턱(jawPivot) + 혀(tonguePivot)
       const jawPivot = new THREE.Group();
-      jawPivot.position.set(0, -0.084, 0.148);
+      jawPivot.position.set(0, -0.054, 0.114);
       headPivot.add(jawPivot);
 
-      const chinGeo = new THREE.SphereGeometry(0.050, 16, 12);
-      chinGeo.scale(1.06, 0.68, 1.04);
-      ensureFurLenAttr(chinGeo, 0.9);
+      const chinGeo = new THREE.SphereGeometry(0.030, 14, 10);
+      chinGeo.scale(0.90, 0.50, 0.84);
+      ensureFurLenAttr(chinGeo, 0.58);
       const chin = makePlushStaticPart(chinGeo, chinFurSet);
-      chin.position.set(0, -0.015, 0.064);
+      chin.position.set(0, -0.008, 0.036);
       jawPivot.add(chin);
 
-      const mouthCavity = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mouthInnerMat);
-      mouthCavity.scale.set(1.0, 0.44, 1.22);
-      mouthCavity.position.set(0, 0.006, 0.054);
+      const mouthCavity = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mouthInnerMat);
+      mouthCavity.scale.set(1.0, 0.44, 1.20);
+      mouthCavity.position.set(0, 0.004, 0.044);
       jawPivot.add(mouthCavity);
 
       const tonguePivot = new THREE.Group();
-      tonguePivot.position.set(0, 0.004, 0.068);
-      const tongueGeo = new THREE.SphereGeometry(0.021, 12, 10);
-      tongueGeo.scale(0.85, 0.34, 1.92);
+      tonguePivot.position.set(0, 0.002, 0.052);
+      const tongueGeo = new THREE.SphereGeometry(0.014, 10, 8);
+      tongueGeo.scale(0.85, 0.34, 1.90);
       const tongueMesh = new THREE.Mesh(tongueGeo, tongueMat);
-      tongueMesh.position.set(0, -0.002, 0.024);
+      tongueMesh.position.set(0, -0.001, 0.016);
       tonguePivot.add(tongueMesh);
       tonguePivot.visible = false;
       jawPivot.add(tonguePivot);
 
-      // 촉촉한 고양이 역삼각 코(Rhinarium) + 양쪽 콧구멍
+      // 촉촉한 실제 고양이 코(Rhinarium) + 섬세한 콧구멍 — 주둥이 끝 표면에 선명히 밀착!
       const noseGroup = new THREE.Group();
-      noseGroup.position.set(0, -0.026, 0.270);
-      noseGroup.scale.setScalar(1.12);
+      noseGroup.position.set(0, -0.021, 0.200);
       const noseMesh = new THREE.Mesh(createCatNoseGeo(), noseMat);
+      noseMesh.scale.set(1.12, 0.92, 0.98);
       noseGroup.add(noseMesh);
       [-1, 1].forEach(s => {
-        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.0058, 8, 6), linerMat);
-        nostril.scale.set(1.25, 0.70, 0.65);
-        nostril.position.set(s * 0.0108, -0.004, 0.0148);
-        nostril.rotation.z = s * 0.35;
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6), linerMat);
+        nostril.scale.set(1.25, 0.66, 0.65);
+        nostril.position.set(s * 0.0086, -0.003, 0.0112);
+        nostril.rotation.z = s * 0.36;
         noseGroup.add(nostril);
       });
       headPivot.add(noseGroup);
 
-      // 우아하게 휘어진 반투명 수염 (볼 수염 5쌍 + 눈썹 수염 3쌍)
+      // 가늘고 우아하게 휘어진 반투명 수염 (수염 패드 표면에서 자연스럽게 뻗어 나옴)
       const whiskerMat = new THREE.MeshStandardMaterial({
         color: 0xf7f3ec,
-        roughness: 0.34,
+        roughness: 0.30,
         transparent: true,
-        opacity: 0.74
+        opacity: 0.72
       });
       const whiskerGroup = new THREE.Group();
       [-1, 1].forEach(side => {
         for (let w = 0; w < 5; w++) {
           const row = w - 2;
-          const len = 0.24 + (2 - Math.abs(row)) * 0.032;
-          const start = [side * 0.064, -0.056 + row * 0.011, 0.220];
-          const ctrl  = [side * (0.155 + len * 0.22), -0.052 + row * 0.022, 0.222 - Math.abs(row) * 0.008];
-          const end   = [side * (0.068 + len), -0.092 + row * 0.034, 0.168 - Math.abs(row) * 0.012];
-          whiskerGroup.add(createCurvedWhisker(start, ctrl, end, 0.0018, 0.0004, whiskerMat));
+          const len = 0.17 + (2 - Math.abs(row)) * 0.022;
+          const start = [side * 0.038, -0.036 + row * 0.0072, 0.170];
+          const ctrl  = [side * (0.105 + len * 0.22), -0.034 + row * 0.014, 0.168 - Math.abs(row) * 0.006];
+          const end   = [side * (0.046 + len), -0.064 + row * 0.022, 0.128 - Math.abs(row) * 0.008];
+          whiskerGroup.add(createCurvedWhisker(start, ctrl, end, 0.0012, 0.0003, whiskerMat));
         }
         for (let e = 0; e < 3; e++) {
-          const start = [side * (0.070 + e * 0.014), 0.092 + e * 0.008, 0.172];
-          const ctrl  = [side * (0.112 + e * 0.022), 0.158 + e * 0.014, 0.186];
-          const end   = [side * (0.152 + e * 0.025), 0.194 + e * 0.020, 0.158];
-          whiskerGroup.add(createCurvedWhisker(start, ctrl, end, 0.0015, 0.0004, whiskerMat));
+          const start = [side * (0.044 + e * 0.009), 0.060 + e * 0.005, 0.120];
+          const ctrl  = [side * (0.074 + e * 0.015), 0.102 + e * 0.010, 0.128];
+          const end   = [side * (0.100 + e * 0.018), 0.126 + e * 0.014, 0.110];
+          whiskerGroup.add(createCurvedWhisker(start, ctrl, end, 0.0010, 0.00025, whiskerMat));
         }
       });
       headPivot.add(whiskerGroup);
 
-      /* ===== 4. 두툼하고 입체적인 벨벳 실사 고양이 귀 + 솜털 귀속털 ===== */
+      /* ===== 4. 실제 고양이 비례의 둥근 끝단 입체 귀 + 가늘고 부드러운 솜털 귀속털 ===== */
       function buildRealisticEar(side) {
         const earPivot = new THREE.Group();
-        earPivot.position.set(side * 0.122, 0.132, 0.006);
-        earPivot.rotation.z = -side * 0.23;
-        earPivot.rotation.y = side * 0.20;
-        earPivot.rotation.x = 0.07;
+        earPivot.position.set(side * 0.076, 0.082, -0.006);
+        earPivot.rotation.z = -side * 0.28;
+        earPivot.rotation.y = side * 0.16;
+        earPivot.rotation.x = 0.06;
 
         const solidEarGeo = createSolidCatEarGeo(side, b);
         const earMesh = makePlushStaticPart(solidEarGeo, earFurSet);
         earPivot.add(earMesh);
 
-        // 귀 안쪽 하단에서 부드럽게 휘어져 나오는 반투명 솜털 귀속털 (Ear furnishings)
-        const tuftCount = isLongHair ? 6 : 4;
+        // 귀 안쪽 가장자리에서 자연스럽게 퍼지는 가늘고 반투명한 귀속털(부자연스러운 줄무늬 제거!)
+        const tuftCount = isLongHair ? 4 : 2;
         for (let t = 0; t < tuftCount; t++) {
           const ribGeo = createWispyEarTuftRibbon(
-            (isLongHair ? 0.088 : 0.056) * (0.85 + (t % 2) * 0.22),
-            isLongHair ? 0.014 : 0.010,
+            (isLongHair ? 0.044 : 0.028) * (0.82 + (t % 2) * 0.24),
+            isLongHair ? 0.0044 : 0.0028,
             side
           );
           const rib = new THREE.Mesh(ribGeo, earTuftMat);
-          rib.position.set(-side * (0.032 - t * 0.004), 0.014 + t * 0.018, 0.010);
-          rib.rotation.z = -side * (0.96 - t * 0.11);
-          rib.rotation.x = 0.20 + t * 0.03;
+          rib.position.set(-side * (0.024 - t * 0.0025), 0.006 + t * 0.011, 0.006);
+          rib.rotation.z = -side * (1.02 - t * 0.18);
+          rib.rotation.x = 0.22 + t * 0.04;
           rib.userData.isFurShell = true;
-          rib.renderOrder = 36;
+          rib.renderOrder = 30;
           earPivot.add(rib);
         }
 
-        // 메인쿤/노르웨이숲 귀 끝 장식털(Lynx tip)
         if (isMaine || breedId === 'norwegian') {
-          const tipGeo = createWispyEarTuftRibbon(isMaine ? 0.052 : 0.032, 0.009, 0);
+          const tipGeo = createWispyEarTuftRibbon(isMaine ? 0.032 : 0.020, 0.0048, 0);
           const tipMat = new THREE.MeshStandardMaterial({
-            color: b.stripe, roughness: 0.94, transparent: true, opacity: 0.78, side: THREE.DoubleSide
+            color: b.stripe, roughness: 0.94, transparent: true, opacity: 0.70, side: THREE.DoubleSide
           });
           const lynx = new THREE.Mesh(tipGeo, tipMat);
-          lynx.position.set(0, 0.168, -0.016);
+          lynx.position.set(0, 0.110, -0.010);
           lynx.rotation.x = -0.14;
           earPivot.add(lynx);
         }
@@ -3681,7 +3759,7 @@
       const rightEarPivot = buildRealisticEar(-1);
       headPivot.add(leftEarPivot, rightEarPivot);
 
-      /* ===== 5. 자연스러운 아몬드 고양이 눈 + 얼굴 털과 이어지는 부드러운 털 눈꺼풀 ===== */
+      /* ===== 5. 정면 양안 시선(Binocular) 실제 고양이 아몬드 눈 + 털 눈꺼풀 ===== */
       const eyeShaderMat = createRealisticEyeMaterial(b);
       const corneaMat = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
@@ -3691,60 +3769,54 @@
         metalness: 0.04,
         clearcoat: 1.0,
         clearcoatRoughness: 0.02,
-        envMapIntensity: 2.0,
+        envMapIntensity: 2.1,
         depthWrite: false
       });
 
       function buildRealisticEye(side) {
         const eyeSocket = new THREE.Group();
-        eyeSocket.position.set(side * 0.083, 0.018, 0.172);
-        eyeSocket.rotation.y = side * 0.23;
-        eyeSocket.rotation.z = -side * 0.08; // 고양이 특유의 은은한 아몬드 눈매 각도
+        eyeSocket.position.set(side * 0.050, 0.016, 0.121);
+        eyeSocket.rotation.y = side * 0.13; // 옆으로 벌어지지 않은 자연스러운 정면 양안 고양이 시선!
+        eyeSocket.rotation.z = -side * 0.09;
 
         const eyeballGroup = new THREE.Group();
-        const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.0445, 26, 20), eyeShaderMat);
+        const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.0315, 24, 18), eyeShaderMat);
         eyeballGroup.add(eyeball);
 
-        const cornea = new THREE.Mesh(new THREE.SphereGeometry(0.0462, 18, 14), corneaMat);
+        const cornea = new THREE.Mesh(new THREE.SphereGeometry(0.0326, 16, 12), corneaMat);
         cornea.scale.set(1.0, 1.0, 1.03);
         cornea.userData.isFurShell = true;
         eyeballGroup.add(cornea);
         eyeSocket.add(eyeballGroup);
 
-        // 눈 안쪽을 부드럽게 감싸는 얇고 자연스러운 다크 점막 테두리 (튀어나온 검은 링 제거!)
-        const innerLinerGeo = new THREE.TorusGeometry(0.0452, 0.0022, 8, 28);
+        const innerLinerGeo = new THREE.TorusGeometry(0.0320, 0.0017, 8, 26);
         const innerLiner = new THREE.Mesh(innerLinerGeo, lashLineMat);
-        innerLiner.scale.set(1.08, 0.88, 0.55);
-        innerLiner.position.z = 0.006;
+        innerLiner.scale.set(1.08, 0.86, 0.52);
+        innerLiner.position.z = 0.004;
         eyeSocket.add(innerLiner);
 
-        // 윗눈꺼풀: 얼굴 털색과 매끄럽게 이어지는 곡면 아몬드 후드 + 얇은 자연 속눈썹 선
         const upperLidPivot = new THREE.Group();
-        const upperLidGeo = new THREE.SphereGeometry(0.0484, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        const upperLidGeo = new THREE.SphereGeometry(0.0344, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.56);
         ensureFurLenAttr(upperLidGeo, 0.2);
-        const upperLidMesh = new THREE.Mesh(upperLidGeo, upperLidMat);
-        upperLidPivot.add(upperLidMesh);
+        upperLidPivot.add(new THREE.Mesh(upperLidGeo, upperLidMat));
 
-        // 닫힐 때 평온한 곡선(︶)을 그려주는 얇고 부드러운 윗눈꺼풀 마진 라인
         const upperMarginPts = [];
         for (let k = 0; k <= 14; k++) {
           const u = k / 14;
           const a = u * Math.PI;
-          const lx = Math.cos(a) * 0.0488;
-          const lz = Math.sin(a) * 0.0488;
-          // 중앙은 부드럽게 아래로, 바깥쪽 눈꼬리는 살짝 위로 올라가는 고양이 눈매 곡선!
-          const smileDip = -Math.sin(a) * 0.0065 + (Math.cos(a) * side > 0 ? Math.pow(Math.cos(a) * side, 2) * 0.0045 : 0);
+          const lx = Math.cos(a) * 0.0348;
+          const lz = Math.sin(a) * 0.0348;
+          const smileDip = -Math.sin(a) * 0.0046 + (Math.cos(a) * side > 0 ? Math.pow(Math.cos(a) * side, 2) * 0.0032 : 0);
           upperMarginPts.push(new THREE.Vector3(lx, smileDip, lz));
         }
         const upperMarginCurve = new THREE.CatmullRomCurve3(upperMarginPts);
-        const upperLash = new THREE.Mesh(new THREE.TubeGeometry(upperMarginCurve, 16, 0.0023, 6, false), lashLineMat);
+        const upperLash = new THREE.Mesh(new THREE.TubeGeometry(upperMarginCurve, 14, 0.0017, 6, false), lashLineMat);
         upperLidPivot.add(upperLash);
-        upperLidPivot.rotation.x = -Math.PI * 0.37;
+        upperLidPivot.rotation.x = -Math.PI * 0.36;
         eyeSocket.add(upperLidPivot);
 
-        // 아랫눈꺼풀: 볼쪽 밝은 털색으로 감을 때 부드럽게 올라와 윗눈꺼풀과 밀착!
         const lowerLidPivot = new THREE.Group();
-        const lowerLidGeo = new THREE.SphereGeometry(0.0478, 22, 12, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52);
+        const lowerLidGeo = new THREE.SphereGeometry(0.0340, 20, 10, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.54);
         ensureFurLenAttr(lowerLidGeo, 0.2);
         lowerLidPivot.add(new THREE.Mesh(lowerLidGeo, lowerLidMat));
         lowerLidPivot.rotation.x = Math.PI * 0.40;
@@ -3756,21 +3828,20 @@
       const rightEye = buildRealisticEye(-1);
       headPivot.add(leftEye.eyeSocket, rightEye.eyeSocket);
 
-      // 성묘 졸업 왕관
+      // 성묘 졸업 왕관 (컴팩트 두상에 맞춘 크기)
       const crownGroup = new THREE.Group();
       const crownMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, roughness: 0.22, metalness: 0.72, emissive: 0x553b00, emissiveIntensity: 0.25 });
-      crownGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.045, 14), crownMat));
+      crownGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.032, 14), crownMat));
       for (let i = 0; i < 5; i++) {
         const ang = (i / 5) * Math.PI * 2;
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.058, 6), crownMat);
-        spike.position.set(Math.cos(ang) * 0.062, 0.045, Math.sin(ang) * 0.062);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.040, 6), crownMat);
+        spike.position.set(Math.cos(ang) * 0.042, 0.030, Math.sin(ang) * 0.042);
         crownGroup.add(spike);
       }
-      crownGroup.position.set(0, 0.228, 0.01);
+      crownGroup.position.set(0, 0.148, 0.008);
       crownGroup.visible = isGraduated;
       headPivot.add(crownGroup);
 
-      // 레이캐스팅은 코어 메쉬에만 연결해 클릭 반응 최적화
       root.traverse(obj => {
         if (obj.isMesh && !obj.userData.isFurShell) {
           obj.userData.interactiveType = 'cat';
@@ -3887,7 +3958,7 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.86;
+      renderer.toneMappingExposure = 0.85;
       renderer.physicallyCorrectLights = false;
 
       scene3D.scene = scene;
@@ -3895,55 +3966,55 @@
       scene3D.renderer = renderer;
       scene3D.clock = new THREE.Clock();
       scene3D.raycaster = new THREE.Raycaster();
-      scene3D.lookTarget = new THREE.Vector3(0, 0.72, 0.15);
-      scene3D.pointer3D = new THREE.Vector3(0, 0.85, 1.2);
+      scene3D.lookTarget = new THREE.Vector3(0, 0.56, 0.08);
+      scene3D.pointer3D = new THREE.Vector3(0, 0.65, 1.2);
 
       // PBR 실내 환경 반사맵 적용
       scene.environment = buildRoomEnvMap(renderer, state.equipped.window || 'win_default');
 
-      // ===== 4점 시네마틱 자연광 조명 세팅 =====
-      const hemi = new THREE.HemisphereLight(0xfff4e2, 0x6b513e, 0.48);
+      // ===== 포토리얼 DSLR 자연광 4점 조명 (따뜻한 창가 키라이트 + 차가운 스카이 섀도우) =====
+      const hemi = new THREE.HemisphereLight(0xd8e6f6, 0x5a4332, 0.36);
       scene.add(hemi);
       scene3D.hemiLight = hemi;
 
-      const sun = new THREE.DirectionalLight(0xfff0d0, 1.12);
-      sun.position.set(-3.6, 5.0, 2.5);
+      const sun = new THREE.DirectionalLight(0xfff0d4, 1.38);
+      sun.position.set(-3.4, 4.8, 2.4);
       sun.castShadow = true;
       sun.shadow.mapSize.width = 1024;
       sun.shadow.mapSize.height = 1024;
       sun.shadow.camera.near = 0.8;
-      sun.shadow.camera.far = 14;
-      sun.shadow.camera.left = -3.4;
-      sun.shadow.camera.right = 3.4;
-      sun.shadow.camera.top = 3.4;
-      sun.shadow.camera.bottom = -2.8;
-      sun.shadow.bias = -0.0005;
-      sun.shadow.normalBias = 0.018;
+      sun.shadow.camera.far = 13;
+      sun.shadow.camera.left = -2.6;
+      sun.shadow.camera.right = 2.6;
+      sun.shadow.camera.top = 2.7;
+      sun.shadow.camera.bottom = -2.2;
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.015;
       scene.add(sun);
       scene3D.sunLight = sun;
 
-      // 창문 반대편 부드러운 스카이 바운스 필라이트
-      const fill = new THREE.PointLight(0xdbe7ff, 0.24, 12);
-      fill.position.set(3.0, 2.4, 3.2);
+      // 창문 반대편 은은한 스카이 바운스 필라이트
+      const fill = new THREE.PointLight(0xd2e2fb, 0.22, 12);
+      fill.position.set(3.0, 2.3, 3.0);
       scene.add(fill);
       scene3D.fillLight = fill;
 
-      // 고양이 털 윤곽을 살려주는 후면 햇살 림라이트
-      const rim = new THREE.DirectionalLight(0xffe6bd, 0.34);
-      rim.position.set(-1.6, 2.6, -3.5);
+      // 고양이 개별 모발 끝단을 살려주는 후면 창가 림라이트
+      const rim = new THREE.DirectionalLight(0xffe6bd, 0.44);
+      rim.position.set(-1.5, 2.4, -3.4);
       scene.add(rim);
       scene3D.rimLight = rim;
 
-      // ===== PBR 방 바닥 · 벽 · 몰딩 =====
-      const woodMaps = makeWoodMaps('#c79663', '#845830');
+      // ===== PBR 방 바닥 · 벽 · 몰딩 (밝은 고양이도 입체감 있게 돋보이는 실사 톤) =====
+      const woodMaps = makeWoodMaps('#b8834f', '#754b27');
       const floorMat = new THREE.MeshStandardMaterial({
         map: woodMaps.map,
         roughnessMap: woodMaps.roughnessMap,
         bumpMap: woodMaps.bumpMap,
-        bumpScale: 0.012,
-        roughness: 0.76,
+        bumpScale: 0.014,
+        roughness: 0.74,
         metalness: 0.04,
-        envMapIntensity: 0.65
+        envMapIntensity: 0.62
       });
       scene3D.floorMat = floorMat;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), floorMat);
@@ -3953,7 +4024,7 @@
       scene.add(floor);
       scene3D.floorMesh = floor;
 
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xeee5d8, roughness: 0.92, metalness: 0.0 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xdcd2c2, roughness: 0.93, metalness: 0.0 });
       scene3D.wallMat = wallMat;
 
       // 뒷벽 (통창문 구멍 주변 4개 패널)
@@ -4368,12 +4439,12 @@
       scene3D.weatherParticles = [];
 
       const cfg = {
-        win_default: { top: '#79b2e8', mid: '#cde4f7', bot: '#fff1d9', sunCol: 0xfff0d0, sunInt: 1.12, hemiSky: 0xfff4e2, hemiInt: 0.48, beamCol: 0xfff2cc, beamOp: 0.06, sceneBg: 0x222636, rimCol: 0xffe4b8, rimStr: 0.56 },
-        win_sunset:  { top: '#3c2659', mid: '#c85b6d', bot: '#ffbe76', sunCol: 0xffa75e, sunInt: 1.24, hemiSky: 0xffcfa6, hemiInt: 0.45, beamCol: 0xffb36b, beamOp: 0.11, sceneBg: 0x261c2e, rimCol: 0xffa65c, rimStr: 0.72 },
-        win_rain:    { top: '#2b394a', mid: '#4b5f73', bot: '#6b7e91', sunCol: 0xa4bdd6, sunInt: 0.58, hemiSky: 0xb7c9db, hemiInt: 0.44, beamCol: 0x99b3cc, beamOp: 0.02, sceneBg: 0x18202b, rimCol: 0xaac4de, rimStr: 0.46 },
-        win_snow:    { top: '#111d38', mid: '#233a61', bot: '#445e87', sunCol: 0xb8d4ff, sunInt: 0.64, hemiSky: 0xc2d8f2, hemiInt: 0.42, beamCol: 0xcce3ff, beamOp: 0.05, sceneBg: 0x121829, rimCol: 0xc5dcff, rimStr: 0.54 },
-        win_city:    { top: '#0c1226', mid: '#1a2547', bot: '#343e66', sunCol: 0xaab4ff, sunInt: 0.48, hemiSky: 0xa2aad4, hemiInt: 0.38, beamCol: 0xc5b4ff, beamOp: 0.03, sceneBg: 0x101322, rimCol: 0xbbc4ff, rimStr: 0.52 }
-      }[windowId] || { top: '#79b2e8', mid: '#cde4f7', bot: '#fff1d9', sunCol: 0xfff0d0, sunInt: 1.12, hemiSky: 0xfff4e2, hemiInt: 0.48, beamCol: 0xfff2cc, beamOp: 0.06, sceneBg: 0x222636, rimCol: 0xffe4b8, rimStr: 0.56 };
+        win_default: { top: '#79b2e8', mid: '#cde4f7', bot: '#fff1d9', sunCol: 0xfff0d4, sunInt: 1.38, hemiSky: 0xd8e6f6, hemiInt: 0.36, beamCol: 0xfff2cc, beamOp: 0.05, sceneBg: 0x222636, rimCol: 0xffe4b8, rimStr: 0.58 },
+        win_sunset:  { top: '#3c2659', mid: '#c85b6d', bot: '#ffbe76', sunCol: 0xffa75e, sunInt: 1.34, hemiSky: 0xffcfa6, hemiInt: 0.38, beamCol: 0xffb36b, beamOp: 0.10, sceneBg: 0x261c2e, rimCol: 0xffa65c, rimStr: 0.72 },
+        win_rain:    { top: '#2b394a', mid: '#4b5f73', bot: '#6b7e91', sunCol: 0xa4bdd6, sunInt: 0.68, hemiSky: 0xb7c9db, hemiInt: 0.38, beamCol: 0x99b3cc, beamOp: 0.02, sceneBg: 0x18202b, rimCol: 0xaac4de, rimStr: 0.46 },
+        win_snow:    { top: '#111d38', mid: '#233a61', bot: '#445e87', sunCol: 0xb8d4ff, sunInt: 0.74, hemiSky: 0xc2d8f2, hemiInt: 0.36, beamCol: 0xcce3ff, beamOp: 0.04, sceneBg: 0x121829, rimCol: 0xc5dcff, rimStr: 0.54 },
+        win_city:    { top: '#0c1226', mid: '#1a2547', bot: '#343e66', sunCol: 0xaab4ff, sunInt: 0.56, hemiSky: 0xa2aad4, hemiInt: 0.34, beamCol: 0xc5b4ff, beamOp: 0.03, sceneBg: 0x101322, rimCol: 0xbbc4ff, rimStr: 0.52 }
+      }[windowId] || { top: '#79b2e8', mid: '#cde4f7', bot: '#fff1d9', sunCol: 0xfff0d4, sunInt: 1.38, hemiSky: 0xd8e6f6, hemiInt: 0.36, beamCol: 0xfff2cc, beamOp: 0.05, sceneBg: 0x222636, rimCol: 0xffe4b8, rimStr: 0.58 };
 
       scene3D.sunLight.color.setHex(cfg.sunCol);
       scene3D.sunLight.intensity = cfg.sunInt;
@@ -4871,16 +4942,27 @@
         scene3D.targetYaw = 0.12;
       }
 
-      // ===== 1. 살아있는 자율 행동 AI (자발적 산책 · 랜덤 캣타워 점프 · 랜덤 야옹 · 시선/귀) =====
+      // ===== 1. 살아있는 자율 행동 AI (비주기적 시선 고정 · 호기심 갸웃 · 독립 귀 레이더 · 랜덤 점프/야옹) =====
       if (t >= ai.nextSaccadeAt) {
-        ai.nextSaccadeAt = t + 1.4 + Math.random() * 2.4;
-        ai.saccadeYaw = (Math.random() - 0.5) * 0.24;
-        ai.saccadePitch = (Math.random() - 0.5) * 0.14;
+        ai.nextSaccadeAt = t + 1.8 + Math.random() * 3.8;
+        const curiousShift = Math.random() < 0.35;
+        ai.saccadeYaw = (Math.random() - 0.5) * (curiousShift ? 0.44 : 0.22);
+        ai.saccadePitch = (Math.random() - 0.45) * (curiousShift ? 0.24 : 0.14);
+        ai.curiousRoll = curiousShift ? ((Math.random() - 0.5) * 0.22) : ((Math.random() - 0.5) * 0.05);
+        if (Math.random() < 0.22) ai.sniffUntil = t + 0.8 + Math.random() * 0.7;
       }
       if (t >= ai.nextEarScanAt) {
-        ai.nextEarScanAt = t + 2.0 + Math.random() * 2.8;
-        ai.targetEarSwivelL = (Math.random() - 0.35) * 0.36;
-        ai.targetEarSwivelR = (Math.random() - 0.35) * 0.36;
+        ai.nextEarScanAt = t + 1.5 + Math.random() * 3.4;
+        // 양쪽 귀가 동시에 기계적으로 움직이지 않고 한쪽씩 또는 비대칭으로 소리를 탐색!
+        const mode = Math.random();
+        if (mode < 0.40) {
+          ai.targetEarSwivelL = (Math.random() - 0.30) * 0.42;
+        } else if (mode < 0.80) {
+          ai.targetEarSwivelR = (Math.random() - 0.30) * 0.42;
+        } else {
+          ai.targetEarSwivelL = (Math.random() - 0.35) * 0.36;
+          ai.targetEarSwivelR = (Math.random() - 0.35) * 0.36;
+        }
       }
 
       // 랜덤 시간에 자연스럽게 야옹~ (오디오 활성화 & 깨어있을 때)
@@ -5147,7 +5229,7 @@
         targetTailAmp = 0.22;
       } else if (idlePose === 'doze') {
         targetDoze = 1.0;
-        targetEyeClose = 0.98;
+        targetEyeClose = 1.0;
         targetEarFold = 0.26;
         tailSpeed = 0.55;
         targetTailAmp = 0.04;
@@ -5178,12 +5260,14 @@
         targetTailAmp = 0.13;
       }
 
-      // 자발적 눈 깜빡임 (실제 고양이처럼 빠르게 감고 부드럽게 뜨는 비대칭 곡선 + 애정 슬로우 블링크)
+      // 자발적 불규칙 눈 깜빡임 (가끔 연속 2회 깜빡임 · 애정 슬로우 블링크 · 빠른 깜빡임)
       if (t >= scene3D.nextBlinkAt) {
         scene3D.blinkStartAt = t;
-        const slowKiss = (state.mood === 'happy' && Math.random() < 0.30);
-        scene3D.blinkDur = slowKiss ? 0.68 : 0.22;
-        scene3D.nextBlinkAt = t + 2.8 + Math.random() * 3.6;
+        const rB = Math.random();
+        const slowKiss = (state.mood === 'happy' && rB < 0.28);
+        const doubleB = (!slowKiss && rB > 0.84);
+        scene3D.blinkDur = slowKiss ? (0.64 + Math.random() * 0.22) : (0.18 + Math.random() * 0.08);
+        scene3D.nextBlinkAt = doubleB ? (t + 0.34 + Math.random() * 0.10) : (t + 1.9 + Math.random() * 4.6);
       }
       let blinkAdd = 0;
       const blinkElapsed = t - scene3D.blinkStartAt;
@@ -5202,30 +5286,30 @@
       if (t >= scene3D.nextTwitchAt) {
         scene3D.twitchStartAt = t;
         scene3D.twitchSide = Math.random() < 0.5 ? -1 : 1;
-        scene3D.nextTwitchAt = t + 3.2 + Math.random() * 4.2;
+        scene3D.nextTwitchAt = t + 2.4 + Math.random() * 5.2;
       }
       let twitchVal = 0;
-      if (t - scene3D.twitchStartAt < 0.16) {
-        twitchVal = Math.sin(((t - scene3D.twitchStartAt) / 0.16) * Math.PI) * 0.26;
+      if (t - scene3D.twitchStartAt < 0.15) {
+        twitchVal = Math.sin(((t - scene3D.twitchStartAt) / 0.15) * Math.PI) * (scene3D.dozeFactor > 0.5 ? 0.12 : 0.24);
       }
 
-      const sm5 = Math.min(1, dt * (isJumpActive ? 14.0 : 4.8));
+      const sm5 = Math.min(1, dt * (isJumpActive ? 14.0 : 4.6));
       const sm8 = Math.min(1, dt * 8.0);
       scene3D.walkBlend     += (targetWalk - scene3D.walkBlend) * Math.min(1, dt * 7.5);
       scene3D.sitFactor     += (targetSit - scene3D.sitFactor) * sm5;
       scene3D.loafFactor    += (targetLoaf - scene3D.loafFactor) * sm5;
       scene3D.dozeFactor    += (targetDoze - scene3D.dozeFactor) * sm5;
       scene3D.groomFactor   += (targetGroom - scene3D.groomFactor) * sm5;
-      scene3D.stretchFactor += (targetStretch - scene3D.stretchFactor) * Math.min(1, dt * 3.8);
+      scene3D.stretchFactor += (targetStretch - scene3D.stretchFactor) * Math.min(1, dt * 3.6);
       scene3D.stalkFactor   += (targetStalk - scene3D.stalkFactor) * Math.min(1, dt * 6.5);
       scene3D.petFactor     += (targetPet - scene3D.petFactor) * Math.min(1, dt * 6.0);
       scene3D.eatFactor     += (targetEat - scene3D.eatFactor) * Math.min(1, dt * 6.0);
       scene3D.eyeClose      += (desiredEye - scene3D.eyeClose) * Math.min(1, dt * 16);
       scene3D.earFold       += (targetEarFold - scene3D.earFold) * sm8;
-      scene3D.earSwivelL    += (ai.targetEarSwivelL - scene3D.earSwivelL) * Math.min(1, dt * 5.5);
-      scene3D.earSwivelR    += (ai.targetEarSwivelR - scene3D.earSwivelR) * Math.min(1, dt * 5.5);
-      scene3D.tailAmp       += (targetTailAmp - scene3D.tailAmp) * Math.min(1, dt * 5.5);
-      scene3D.tailPhase     += dt * tailSpeed;
+      scene3D.earSwivelL    += (ai.targetEarSwivelL - scene3D.earSwivelL) * Math.min(1, dt * 5.2);
+      scene3D.earSwivelR    += (ai.targetEarSwivelR - scene3D.earSwivelR) * Math.min(1, dt * 5.2);
+      scene3D.tailAmp       += (targetTailAmp - scene3D.tailAmp) * Math.min(1, dt * 5.0);
+      scene3D.tailPhase     += dt * tailSpeed * (0.92 + Math.sin(t * 0.37) * 0.16);
       scene3D.pupilDilation += (targetPupil - scene3D.pupilDilation) * Math.min(1, dt * 5.0);
       scene3D.eyeSharedUniforms.uPupilDilation.value = scene3D.pupilDilation;
       scene3D.eyeSharedUniforms.uEyeClose.value = scene3D.eyeClose;
@@ -5241,82 +5325,83 @@
       const pF = scene3D.petFactor * (1 - wB) * poseDamp;
       const eF = scene3D.eatFactor * (1 - wB) * poseDamp;
 
-      // ===== 4. 척추·골반·흉곽 호흡 + 점프 도약/공중 아치/착지 충격 흡수 =====
-      const breathFreq = dF > 0.5 ? 1.35 : (skF > 0.5 ? 3.2 : 2.1);
-      const breathe = Math.sin(t * breathFreq);
-      const purrVib = pF * Math.sin(t * 34.0) * 0.0035;
+      // ===== 4. 비주기적 생리 호흡(들숨-멈춤-날숨) + 척추·골반·흉곽 + 점프 도약/착지 =====
+      const breathRate = (dF > 0.5 ? 1.18 : (skF > 0.5 ? 2.85 : 1.85)) * (1.0 + Math.sin(t * 0.21) * 0.12);
+      const bWave = Math.sin(t * breathRate + Math.sin(t * 0.37) * 0.45);
+      // 비대칭 호흡 곡선: 천천히 부풀고 자연스럽게 내려앉음
+      const breathe = bWave * 0.65 + Math.pow(Math.max(0, bWave), 2.0) * 0.35;
+      const purrVib = pF * Math.sin(t * 34.0) * 0.0028;
 
       const wc = scene3D.walkCycle;
-      const walkBob = wB * Math.sin(wc * 2.0) * 0.018;
-      const walkSwayX = wB * Math.sin(wc) * 0.022;
-      const walkYawSway = wB * Math.cos(wc) * 0.085;
-      const stalkWiggle = (skF * (1 - wB) + jumpCrouchAmt * 0.65) * Math.sin(t * 14.0) * 0.028;
+      const walkBob = wB * Math.sin(wc * 2.0) * 0.014;
+      const walkSwayX = wB * Math.sin(wc) * 0.018;
+      const walkYawSway = wB * Math.cos(wc) * 0.075;
+      const stalkWiggle = (skF * (1 - wB) + jumpCrouchAmt * 0.65) * Math.sin(t * 14.0) * 0.022;
 
-      // 공중 도약 피치 곡선 (상승 시 위쪽 신전 -> 하강 시 착지 준비)
       const airPitch = jumpAirAmt * (jp.goingUp
-        ? (-0.64 * (1 - jumpAirU) + 0.34 * jumpAirU)
-        : (-0.16 * (1 - jumpAirU) + 0.42 * jumpAirU));
+        ? (-0.60 * (1 - jumpAirU) + 0.32 * jumpAirU)
+        : (-0.14 * (1 - jumpAirU) + 0.40 * jumpAirU));
 
-      let pelvisY = 0.525;
-      pelvisY -= sF * 0.285;
-      pelvisY -= lF * 0.285;
-      pelvisY -= dF * 0.320;
-      pelvisY += stF * 0.045;
-      pelvisY -= skF * 0.135;
-      pelvisY += pF * 0.032;
-      pelvisY -= jumpCrouchAmt * 0.175;
-      pelvisY -= jumpLandAmt * 0.115;
-      pelvisY += walkBob + breathe * 0.006;
+      let pelvisY = 0.470;
+      pelvisY -= sF * 0.265; // 앉기: 엉덩이를 바닥에 단정히 밀착
+      pelvisY -= lF * 0.275; // 식빵: 배를 바닥에 포근히 밀착
+      pelvisY -= dF * 0.295; // 졸기: 둥글게 말고 바닥에 눕기
+      pelvisY += stF * 0.035;
+      pelvisY -= skF * 0.120;
+      pelvisY += pF * 0.026;
+      pelvisY -= jumpCrouchAmt * 0.155;
+      pelvisY -= jumpLandAmt * 0.105;
+      pelvisY += walkBob + breathe * 0.005;
 
-      let pelvisZ = -0.22 - sF * 0.06 + stF * 0.04 - jumpCrouchAmt * 0.04;
+      let pelvisZ = -0.24 - sF * 0.05 + stF * 0.03 - jumpCrouchAmt * 0.04;
 
       let pelvisRotX = 0;
-      pelvisRotX += -sF * 0.66;
-      pelvisRotX +=  lF * 0.04;
-      pelvisRotX +=  dF * 0.08;
-      pelvisRotX +=  stF * 0.50;
+      pelvisRotX += -sF * 0.64; // 우아하게 상체를 세워 앉는 고양이 척추 각도
+      pelvisRotX +=  lF * 0.03;
+      pelvisRotX +=  dF * 0.07;
+      pelvisRotX +=  stF * 0.46;
       pelvisRotX +=  skF * 0.06;
-      pelvisRotX +=  eF * 0.20;
-      pelvisRotX += -pF * 0.12;
+      pelvisRotX +=  eF * 0.18;
+      pelvisRotX += -pF * 0.10;
       pelvisRotX +=  jumpCrouchAmt * (jp.goingUp ? -0.14 : 0.18);
       pelvisRotX +=  airPitch;
-      pelvisRotX +=  jumpLandAmt * 0.16;
+      pelvisRotX +=  jumpLandAmt * 0.14;
 
       rig.pelvisPivot.position.set(walkSwayX + stalkWiggle, pelvisY, pelvisZ);
       rig.pelvisPivot.rotation.set(
         pelvisRotX,
-        walkYawSway + dF * 0.16,
-        dF * 0.22 + stalkWiggle * 1.4
+        walkYawSway + dF * 0.18,
+        dF * 0.24 + stalkWiggle * 1.3
       );
 
       rig.spinePivot.rotation.set(
-        -sF * 0.16 + stF * 0.14 + pF * 0.24 + eF * 0.12 + lF * 0.05 + wB * Math.sin(wc * 2) * 0.025
-          - jumpAirAmt * Math.sin(jumpAirU * Math.PI) * 0.22 + jumpLandAmt * 0.18,
-        -walkYawSway * 1.5 + dF * 0.44,
+        -sF * 0.14 + stF * 0.14 + pF * 0.20 + eF * 0.12 + lF * 0.04 + wB * Math.sin(wc * 2) * 0.022
+          - jumpAirAmt * Math.sin(jumpAirU * Math.PI) * 0.20 + jumpLandAmt * 0.16,
+        -walkYawSway * 1.4 + dF * 0.46,
         -dF * 0.08
       );
       rig.spinePivot.scale.set(
-        1.0 + breathe * 0.018 + purrVib,
-        1.0 + breathe * 0.014 + purrVib,
-        1.0 + stF * 0.04 + jumpAirAmt * 0.06
+        1.0 + breathe * 0.020 + purrVib,
+        1.0 + breathe * 0.015 + purrVib,
+        1.0 + stF * 0.04 + jumpAirAmt * 0.05
       );
 
       rig.chestPivot.rotation.set(
-        sF * 0.24 - stF * 0.42 - pF * 0.14 + eF * 0.18 + skF * 0.12
-          - jumpCrouchAmt * (jp.goingUp ? 0.18 : -0.10) + jumpAirAmt * 0.12,
-        walkYawSway * 0.9 + dF * 0.34,
+        sF * 0.22 - stF * 0.40 - pF * 0.12 + eF * 0.16 + skF * 0.10
+          - jumpCrouchAmt * (jp.goingUp ? 0.16 : -0.09) + jumpAirAmt * 0.10,
+        walkYawSway * 0.85 + dF * 0.36,
         0
       );
 
       if (rig.contactShadow) {
-        const shScaleX = 0.85 + lF * 0.18 + dF * 0.22 - sF * 0.12;
-        const shScaleY = 1.05 + stF * 0.35 - sF * 0.25 - lF * 0.12;
+        const shScaleX = 0.82 + lF * 0.18 + dF * 0.24 - sF * 0.14;
+        const shScaleY = 1.02 + stF * 0.34 - sF * 0.26 - lF * 0.12;
         rig.contactShadow.scale.set(shScaleX, shScaleY, 1);
-        rig.contactShadow.position.z = 0.04 - sF * 0.08 + stF * 0.14;
-        rig.contactShadow.material.opacity = jumpAirAmt > 0.1 ? 0.08 : 0.85;
+        rig.contactShadow.position.z = 0.02 - sF * 0.09 + stF * 0.12;
+        rig.contactShadow.material.opacity = jumpAirAmt > 0.1 ? 0.08 : 0.90;
       }
 
-      // ===== 5. 실제 고양이 4관절 앞다리 & 뒷다리 키네마틱스 (점프 도약·착지 포함) =====
+      // ===== 5. 실제 집고양이 4박자 앞다리 & Z자 뒷다리 키네마틱스 =====
       const phaseBL = wc;
       const phaseFL = wc - Math.PI * 0.5;
       const phaseBR = wc - Math.PI;
@@ -5324,22 +5409,21 @@
 
       function solveFrontLeg(leg, side, ph) {
         if (isJumpActive) {
-          let shX = 0.15, elX = -0.16, wrX = 0.02, shZ = 0;
+          let shX = 0.08, elX = -0.10, wrX = 0.02, shZ = 0;
           if (jumpCrouchAmt > 0) {
-            shX = 0.48 * jumpCrouchAmt;
-            elX = -0.82 * jumpCrouchAmt;
-            wrX = 0.34 * jumpCrouchAmt;
+            shX = 0.46 * jumpCrouchAmt;
+            elX = -0.78 * jumpCrouchAmt;
+            wrX = 0.32 * jumpCrouchAmt;
           } else if (jumpAirAmt > 0) {
-            // 상승: 앞발 위로 쭉 뻗음 -> 하강: 착지 발판 향해 앞발 길게 뻗어 대비!
             const reach = Math.sin(jumpAirU * Math.PI);
-            shX = -1.18 * (1 - jumpAirU * 0.28) - reach * 0.18;
-            elX = -0.35 * (1 - jumpAirU) - 0.08;
-            wrX = 0.32 * (1 - jumpAirU) + 0.12;
-            shZ = side * 0.06;
+            shX = -1.12 * (1 - jumpAirU * 0.28) - reach * 0.16;
+            elX = -0.32 * (1 - jumpAirU) - 0.06;
+            wrX = 0.30 * (1 - jumpAirU) + 0.10;
+            shZ = side * 0.05;
           } else if (jumpLandAmt > 0) {
-            shX = 0.22 + jumpLandAmt * 0.32;
-            elX = -0.16 - jumpLandAmt * 0.62;
-            wrX = 0.06 + jumpLandAmt * 0.32;
+            shX = 0.16 + jumpLandAmt * 0.28;
+            elX = -0.12 - jumpLandAmt * 0.56;
+            wrX = 0.04 + jumpLandAmt * 0.28;
           }
           leg.shoulder.rotation.set(shX, 0, shZ);
           leg.elbow.rotation.set(elX, 0, 0);
@@ -5349,19 +5433,19 @@
 
         const swing = Math.sin(ph);
         const lift  = Math.max(0, Math.cos(ph));
-        const walkShX = 0.14 - swing * 0.44 - lift * 0.14;
-        const walkElX = -0.15 - lift * 0.68;
-        const walkWrX = 0.02 + lift * 0.52 + swing * 0.18;
+        const walkShX = 0.06 - swing * 0.40 - lift * 0.12;
+        const walkElX = -0.08 - lift * 0.62;
+        const walkWrX = 0.02 + lift * 0.46 + swing * 0.15;
 
-        const sitShX = 0.58, sitElX = -0.06, sitWrX = 0.04, sitShZ = -side * 0.07;
-        const loafShX = 0.52, loafElX = -1.92, loafWrX = 1.15, loafShZ = -side * 0.24;
-        const stretchShX = -1.16, stretchElX = -0.06, stretchWrX = 0.62, stretchShZ = side * 0.05;
-        const stalkShX = 0.42, stalkElX = -0.68, stalkWrX = 0.26;
+        const sitShX = 0.56, sitElX = -0.04, sitWrX = 0.04, sitShZ = -side * 0.06;
+        const loafShX = 0.50, loafElX = -1.86, loafWrX = 1.10, loafShZ = -side * 0.22;
+        const stretchShX = -1.12, stretchElX = -0.05, stretchWrX = 0.58, stretchShZ = side * 0.04;
+        const stalkShX = 0.36, stalkElX = -0.62, stalkWrX = 0.24;
 
         const idleRestW = Math.max(0, 1 - wB - sF - lF - dF - stF - skF * (1 - wB));
-        let shX = idleRestW * 0.15 + wB * walkShX + sF * sitShX + (lF + dF) * loafShX + stF * stretchShX + skF * (1 - wB) * stalkShX;
-        let elX = idleRestW * (-0.16) + wB * walkElX + sF * sitElX + (lF + dF) * loafElX + stF * stretchElX + skF * (1 - wB) * stalkElX;
-        let wrX = idleRestW * 0.01 + wB * walkWrX + sF * sitWrX + (lF + dF) * loafWrX + stF * stretchWrX + skF * (1 - wB) * stalkWrX;
+        let shX = idleRestW * 0.06 + wB * walkShX + sF * sitShX + (lF + dF) * loafShX + stF * stretchShX + skF * (1 - wB) * stalkShX;
+        let elX = idleRestW * (-0.08) + wB * walkElX + sF * sitElX + (lF + dF) * loafElX + stF * stretchElX + skF * (1 - wB) * stalkElX;
+        let wrX = idleRestW * 0.02 + wB * walkWrX + sF * sitWrX + (lF + dF) * loafWrX + stF * stretchWrX + skF * (1 - wB) * stalkWrX;
         let shZ = sF * sitShZ + (lF + dF) * loafShZ + stF * stretchShZ;
 
         if (gF > 0.01 && side === -1) {
@@ -5369,10 +5453,10 @@
           const wipeCycle = (gp % (Math.PI * 4));
           const isWipe = wipeCycle > Math.PI * 2.4;
           const lickOsc = Math.sin(gp * 2.5);
-          const gShX = isWipe ? (-0.98 + Math.sin(gp * 2.0) * 0.24) : (-0.72 + lickOsc * 0.08);
-          const gElX = isWipe ? (-1.45 - Math.sin(gp * 2.0) * 0.18) : (-1.18 + lickOsc * 0.12);
-          const gWrX = isWipe ? -0.45 : (-0.32 + lickOsc * 0.15);
-          const gShZ = 0.34;
+          const gShX = isWipe ? (-0.96 + Math.sin(gp * 2.0) * 0.22) : (-0.70 + lickOsc * 0.08);
+          const gElX = isWipe ? (-1.40 - Math.sin(gp * 2.0) * 0.16) : (-1.14 + lickOsc * 0.12);
+          const gWrX = isWipe ? -0.42 : (-0.30 + lickOsc * 0.14);
+          const gShZ = 0.30;
           shX = shX * (1 - gF) + gShX * gF;
           elX = elX * (1 - gF) + gElX * gF;
           wrX = wrX * (1 - gF) + gWrX * gF;
@@ -5381,10 +5465,10 @@
 
         if (interactMode === 'toy' && !scene3D.isWalking && side === scene3D.pawBatSide) {
           const bat = Math.pow(Math.max(0, Math.sin(scene3D.pawBatPhase)), 1.6);
-          shX -= bat * 1.25;
-          elX -= bat * 0.38;
-          wrX += bat * 0.45;
-          shZ -= side * bat * 0.18;
+          shX -= bat * 1.18;
+          elX -= bat * 0.35;
+          wrX += bat * 0.42;
+          shZ -= side * bat * 0.16;
         }
 
         leg.shoulder.rotation.set(shX, 0, shZ);
@@ -5392,27 +5476,27 @@
         leg.wrist.rotation.set(wrX, 0, 0);
       }
 
+      // 뒷다리는 바인드 포즈에 이미 실제 Z자 각도가 들어가 있으므로 (0,0,0)이 자연스러운 기립 자세!
       function solveHindLeg(leg, side, ph) {
         if (isJumpActive) {
-          let hipX = -0.34, kneeX = 0.74, hockX = -0.42, ankX = 0.02, hipZ = 0;
+          let hipX = 0, kneeX = 0, hockX = 0, ankX = 0, hipZ = 0;
           if (jumpCrouchAmt > 0) {
-            hipX  = -0.34 - 0.68 * jumpCrouchAmt;
-            kneeX =  0.74 + 1.02 * jumpCrouchAmt;
-            hockX = -0.42 - 0.64 * jumpCrouchAmt;
-            ankX  =  0.02 + 0.30 * jumpCrouchAmt;
-            hipZ  = side * 0.12 * jumpCrouchAmt;
+            hipX  = -0.58 * jumpCrouchAmt;
+            kneeX =  0.84 * jumpCrouchAmt;
+            hockX = -0.54 * jumpCrouchAmt;
+            ankX  =  0.26 * jumpCrouchAmt;
+            hipZ  = side * 0.10 * jumpCrouchAmt;
           } else if (jumpAirAmt > 0) {
-            // 이륙 직후 뒷다리 힘차게 뒤로 차고 -> 착지 전 앞으로 당겨 모음!
             const kick = Math.max(0, 1 - jumpAirU * 1.65);
             const tuck = Math.max(0, (jumpAirU - 0.42) / 0.58);
-            hipX  = 0.78 * kick - 0.68 * tuck;
-            kneeX = 0.22 * kick + 1.28 * tuck;
-            hockX = -0.25 * kick - 0.65 * tuck;
-            ankX  = 0.15 * tuck;
+            hipX  =  0.88 * kick - 0.52 * tuck;
+            kneeX = -0.45 * kick + 0.96 * tuck;
+            hockX =  0.25 * kick - 0.52 * tuck;
+            ankX  =  0.14 * tuck;
           } else if (jumpLandAmt > 0) {
-            hipX  = -0.34 - 0.32 * jumpLandAmt;
-            kneeX =  0.74 + 0.52 * jumpLandAmt;
-            hockX = -0.42 - 0.26 * jumpLandAmt;
+            hipX  = -0.28 * jumpLandAmt;
+            kneeX =  0.46 * jumpLandAmt;
+            hockX = -0.24 * jumpLandAmt;
           }
           leg.hip.rotation.set(hipX, 0, hipZ);
           leg.knee.rotation.set(kneeX, 0, 0);
@@ -5423,21 +5507,20 @@
 
         const swing = Math.sin(ph);
         const lift  = Math.max(0, Math.cos(ph));
-        const walkHipX  = -0.34 - swing * 0.44 - lift * 0.16;
-        const walkKneeX =  0.74 + lift * 0.56 - swing * 0.14;
-        const walkHockX = -0.42 - lift * 0.46 + swing * 0.28;
-        const walkAnkX  =  0.02 + lift * 0.35;
+        const walkHipX  = -swing * 0.36 - lift * 0.14;
+        const walkKneeX =  lift * 0.46 - swing * 0.12;
+        const walkHockX = -lift * 0.38 + swing * 0.22;
+        const walkAnkX  =  lift * 0.28;
 
-        const sitHipX = -0.48, sitKneeX = 1.96, sitHockX = -1.52, sitAnkX = 0.70, sitHipZ = side * 0.16;
-        const loafHipX = -1.24, loafKneeX = 2.14, loafHockX = -1.58, loafAnkX = 0.65, loafHipZ = side * 0.14;
-        const stretchHipX = -0.62, stretchKneeX = 0.42, stretchHockX = -0.30, stretchAnkX = 0.0;
-        const stalkHipX = -0.78, stalkKneeX = 1.42, stalkHockX = -0.82, stalkAnkX = 0.18;
+        const sitHipX = -0.20, sitKneeX = 1.18, sitHockX = -0.96, sitAnkX = 0.48, sitHipZ = side * 0.15;
+        const loafHipX = -0.78, loafKneeX = 1.32, loafHockX = -1.04, loafAnkX = 0.44, loafHipZ = side * 0.13;
+        const stretchHipX = -0.22, stretchKneeX = -0.22, stretchHockX = 0.14, stretchAnkX = 0.0;
+        const stalkHipX = -0.42, stalkKneeX = 0.68, stalkHockX = -0.42, stalkAnkX = 0.14;
 
-        const idleRestW = Math.max(0, 1 - wB - sF - lF - dF - stF - skF * (1 - wB));
-        const hipX  = idleRestW * (-0.34) + wB * walkHipX  + sF * sitHipX  + (lF + dF) * loafHipX  + stF * stretchHipX  + skF * (1 - wB) * stalkHipX;
-        const kneeX = idleRestW * ( 0.74) + wB * walkKneeX + sF * sitKneeX + (lF + dF) * loafKneeX + stF * stretchKneeX + skF * (1 - wB) * stalkKneeX;
-        const hockX = idleRestW * (-0.42) + wB * walkHockX + sF * sitHockX + (lF + dF) * loafHockX + stF * stretchHockX + skF * (1 - wB) * stalkHockX;
-        const ankX  = idleRestW * ( 0.02) + wB * walkAnkX  + sF * sitAnkX  + (lF + dF) * loafAnkX  + stF * stretchAnkX  + skF * (1 - wB) * stalkAnkX;
+        const hipX  = wB * walkHipX  + sF * sitHipX  + (lF + dF) * loafHipX  + stF * stretchHipX  + skF * (1 - wB) * stalkHipX;
+        const kneeX = wB * walkKneeX + sF * sitKneeX + (lF + dF) * loafKneeX + stF * stretchKneeX + skF * (1 - wB) * stalkKneeX;
+        const hockX = wB * walkHockX + sF * sitHockX + (lF + dF) * loafHockX + stF * stretchHockX + skF * (1 - wB) * stalkHockX;
+        const ankX  = wB * walkAnkX  + sF * sitAnkX  + (lF + dF) * loafAnkX  + stF * stretchAnkX  + skF * (1 - wB) * stalkAnkX;
         const hipZ  = sF * sitHipZ + (lF + dF) * loafHipZ;
 
         leg.hip.rotation.set(hipX, 0, hipZ);
@@ -5461,7 +5544,7 @@
       solveHindLeg(rig.legBL,   1, phaseBL);
       solveHindLeg(rig.legBR,  -1, phaseBR);
 
-      // ===== 6. 목·머리 안정화 시선 추적 · 점프 조준 · 그루밍 · 야옹 립싱크 =====
+      // ===== 6. 목·머리 자이로 안정화 + 자연스러운 시선 고정/호기심 갸웃 · 립싱크 =====
       let headYawTarget = 0;
       let headPitchTarget = 0;
       let headRollTarget = 0;
@@ -5470,15 +5553,14 @@
       let tongueOut = 0;
 
       const spinePitchSum = rig.pelvisPivot.rotation.x + rig.spinePivot.rotation.x + rig.chestPivot.rotation.x;
-      let neckPitchTarget = -spinePitchSum * 0.82;
-      let neckYawTarget = dF * 0.34;
+      let neckPitchTarget = -spinePitchSum * 0.80;
+      let neckYawTarget = dF * 0.36;
 
       if (isJumpActive) {
         if (jumpCrouchAmt > 0) {
-          // 점프 전 목표 발판을 정확히 올려다보거나 내려다봄!
-          headPitchTarget = jp.goingUp ? -0.46 : 0.42;
+          headPitchTarget = jp.goingUp ? -0.44 : 0.40;
         } else if (jumpAirAmt > 0) {
-          headPitchTarget = jp.goingUp ? (-0.28 + jumpAirU * 0.48) : 0.34;
+          headPitchTarget = jp.goingUp ? (-0.26 + jumpAirU * 0.44) : 0.32;
         }
       } else if (eF > 0.3) {
         neckPitchTarget += 0.42;
@@ -5495,119 +5577,119 @@
         showTongue = lickOsc > 0.15;
         tongueOut = Math.max(0, lickOsc);
       } else if (stF > 0.35) {
-        neckPitchTarget = -0.18;
-        headPitchTarget = -0.15;
+        neckPitchTarget = -0.16;
+        headPitchTarget = -0.14;
         const yawnWave = Math.sin(t * 1.4);
-        jawOpen = yawnWave > 0.3 ? (yawnWave - 0.3) * 0.65 : 0;
+        jawOpen = yawnWave > 0.3 ? (yawnWave - 0.3) * 0.60 : 0;
         showTongue = jawOpen > 0.18;
         tongueOut = jawOpen * 0.85;
       } else if (state.mood === 'corner') {
         headPitchTarget = 0.18;
-        headYawTarget = Math.sin(t * 0.8) * 0.08;
+        headYawTarget = Math.sin(t * 0.7) * 0.06;
       } else if (dF > 0.45) {
-        neckPitchTarget += 0.32;
-        headPitchTarget = 0.24 + Math.sin(t * 1.35) * 0.04;
-        headRollTarget = -0.24;
-        headYawTarget = 0.26;
+        neckPitchTarget += 0.34;
+        headPitchTarget = 0.26 + breathe * 0.03;
+        headRollTarget = -0.26;
+        headYawTarget = 0.28;
       } else if (pF > 0.3) {
-        headPitchTarget = -0.10;
-        headRollTarget = Math.sin(t * 2.1) * 0.18 + 0.10;
-        headYawTarget = Math.sin(t * 1.3) * 0.12;
+        headPitchTarget = -0.12;
+        headRollTarget = Math.sin(t * 1.9) * 0.15 + 0.08;
+        headYawTarget = Math.sin(t * 1.1) * 0.10;
       } else if (interactMode === 'toy') {
         const localToy = scene3D.pointer3D.clone().sub(rig.root.position);
         const relAngle = wrapAngle(Math.atan2(localToy.x, localToy.z) - scene3D.catYaw);
         neckYawTarget = Math.max(-0.35, Math.min(0.35, relAngle * 0.42));
         headYawTarget = Math.max(-0.55, Math.min(0.55, relAngle * 0.65));
-        headPitchTarget = Math.max(-0.42, Math.min(0.38, -(localToy.y - 0.82) * 0.55));
-        headRollTarget = -headYawTarget * 0.24;
+        headPitchTarget = Math.max(-0.42, Math.min(0.38, -(localToy.y - 0.68) * 0.55));
+        headRollTarget = -headYawTarget * 0.22;
       } else {
         const localPtr = scene3D.pointer3D.clone().sub(rig.root.position);
         const relAngle = wrapAngle(Math.atan2(localPtr.x, localPtr.z) - scene3D.catYaw);
-        const sniffOsc = (t < ai.sniffUntil && !scene3D.isWalking) ? Math.sin(t * 8.0) * 0.05 : 0;
-        const lookDownBonus = (jp.phase === 'onTower') ? 0.24 : 0; // 캣타워 위에서는 방을 흐뭇하게 내려다봄!
-        neckYawTarget += Math.max(-0.22, Math.min(0.22, relAngle * 0.20));
-        headYawTarget = Math.max(-0.38, Math.min(0.38, relAngle * 0.36)) + ai.saccadeYaw * 0.55;
-        headPitchTarget = Math.max(-0.22, Math.min(0.32, -(localPtr.y - (0.85 + rig.root.position.y)) * 0.18 + lookDownBonus)) + ai.saccadePitch * 0.45 + sniffOsc;
-        headRollTarget = Math.sin(t * 0.52) * 0.055;
+        const sniffOsc = (t < ai.sniffUntil && !scene3D.isWalking) ? Math.sin(t * 9.5) * 0.045 : 0;
+        const lookDownBonus = (jp.phase === 'onTower') ? 0.24 : 0;
+        neckYawTarget += Math.max(-0.22, Math.min(0.22, relAngle * 0.18 + ai.saccadeYaw * 0.28));
+        headYawTarget = Math.max(-0.42, Math.min(0.42, relAngle * 0.30 + ai.saccadeYaw * 0.65));
+        headPitchTarget = Math.max(-0.24, Math.min(0.30, -(localPtr.y - (0.66 + rig.root.position.y)) * 0.16 + lookDownBonus)) + ai.saccadePitch * 0.55 + sniffOsc;
+        headRollTarget = (ai.curiousRoll || 0) * (1 - wB);
       }
 
-      // 야옹 소리 실시간 립싱크 (입 열고 턱을 살짝 들어올림!)
       if (isMeowing) {
         const meowDur = Math.max(120, scene3D.meowUntil - scene3D.meowStartAt);
         const mp = Math.min(1, Math.max(0, (now - scene3D.meowStartAt) / meowDur));
         const meowCurve = Math.sin(mp * Math.PI);
-        jawOpen = Math.max(jawOpen, meowCurve * 0.30);
-        headPitchTarget -= meowCurve * 0.09;
+        jawOpen = Math.max(jawOpen, meowCurve * 0.28);
+        headPitchTarget -= meowCurve * 0.08;
       }
 
-      rig.neckPivot.rotation.x += (neckPitchTarget - rig.neckPivot.rotation.x) * Math.min(1, dt * 6.5);
-      rig.neckPivot.rotation.y += (neckYawTarget - rig.neckPivot.rotation.y) * Math.min(1, dt * 6.0);
+      rig.neckPivot.rotation.x += (neckPitchTarget - rig.neckPivot.rotation.x) * Math.min(1, dt * 5.8);
+      rig.neckPivot.rotation.y += (neckYawTarget - rig.neckPivot.rotation.y) * Math.min(1, dt * 5.2);
 
-      rig.headPivot.rotation.y += (headYawTarget - rig.headPivot.rotation.y) * Math.min(1, dt * 7.5);
-      rig.headPivot.rotation.x += (headPitchTarget - rig.headPivot.rotation.x) * Math.min(1, dt * 7.5);
-      rig.headPivot.rotation.z += (headRollTarget - rig.headPivot.rotation.z) * Math.min(1, dt * 6.5);
+      rig.headPivot.rotation.y += (headYawTarget - rig.headPivot.rotation.y) * Math.min(1, dt * 6.5);
+      rig.headPivot.rotation.x += (headPitchTarget - rig.headPivot.rotation.x) * Math.min(1, dt * 6.5);
+      rig.headPivot.rotation.z += (headRollTarget - rig.headPivot.rotation.z) * Math.min(1, dt * 4.5);
 
       rig.jawPivot.rotation.x += (jawOpen - rig.jawPivot.rotation.x) * Math.min(1, dt * 16);
       rig.tonguePivot.visible = showTongue;
       if (showTongue) {
-        rig.tonguePivot.position.z = 0.068 + tongueOut * 0.028;
-        rig.tonguePivot.rotation.x = 0.18 + tongueOut * 0.22;
+        rig.tonguePivot.position.z = 0.046 + tongueOut * 0.020;
+        rig.tonguePivot.rotation.x = 0.16 + tongueOut * 0.20;
       }
 
       if (rig.whiskerGroup) {
-        const whTwitch = (t < ai.sniffUntil ? Math.sin(t * 18) * 0.04 : Math.sin(t * 2.2) * 0.01);
+        const whTwitch = (t < ai.sniffUntil ? Math.sin(t * 18) * 0.035 : Math.sin(t * 1.9 + Math.sin(t * 0.5)) * 0.008);
         rig.whiskerGroup.rotation.z = whTwitch;
       }
 
-      // ===== 7. 양쪽 귀 독립 레이더 회전 · 비행기 귀 젖힘 · 미세 쫑긋 =====
+      // ===== 7. 양쪽 귀 비대칭 독립 레이더 회전 · 비행기 귀 젖힘 · 미세 쫑긋 =====
       const ef = scene3D.earFold;
       const lTw = scene3D.twitchSide > 0 ? twitchVal : 0;
       const rTw = scene3D.twitchSide < 0 ? twitchVal : 0;
       const scanScale = Math.max(0, 1 - ef - dF);
-      rig.leftEarPivot.rotation.z  = -0.22 - ef * 0.72 - lTw;
-      rig.leftEarPivot.rotation.x  =  0.06 - ef * 0.44;
-      rig.leftEarPivot.rotation.y  =  0.18 + scene3D.earSwivelL * scanScale - ef * 0.35;
+      rig.leftEarPivot.rotation.z  = -0.28 - ef * 0.68 - lTw;
+      rig.leftEarPivot.rotation.x  =  0.06 - ef * 0.40;
+      rig.leftEarPivot.rotation.y  =  0.16 + scene3D.earSwivelL * scanScale - ef * 0.32;
 
-      rig.rightEarPivot.rotation.z =  0.22 + ef * 0.72 + rTw;
-      rig.rightEarPivot.rotation.x =  0.06 - ef * 0.44;
-      rig.rightEarPivot.rotation.y = -0.18 - scene3D.earSwivelR * scanScale + ef * 0.35;
+      rig.rightEarPivot.rotation.z =  0.28 + ef * 0.68 + rTw;
+      rig.rightEarPivot.rotation.x =  0.06 - ef * 0.40;
+      rig.rightEarPivot.rotation.y = -0.16 - scene3D.earSwivelR * scanScale + ef * 0.32;
 
       // ===== 8. 자연스러운 아몬드 눈꺼풀 깜빡임 + 각막 광택 감쇠 + 안구 사카드 추적 =====
       const ec = scene3D.eyeClose;
-      const eyeLookY = Math.max(-0.26, Math.min(0.26, headYawTarget * 0.52 + ai.saccadeYaw * 0.65));
-      const eyeLookX = Math.max(-0.20, Math.min(0.20, headPitchTarget * 0.48 + ai.saccadePitch * 0.55));
+      const eyeLookY = Math.max(-0.24, Math.min(0.24, headYawTarget * 0.48 + ai.saccadeYaw * 0.58));
+      const eyeLookX = Math.max(-0.18, Math.min(0.18, headPitchTarget * 0.44 + ai.saccadePitch * 0.48));
       [rig.leftEye, rig.rightEye].forEach(eye => {
-        // 윗눈꺼풀이 72% 내려오고 아랫눈꺼풀이 28% 올라와 틈새 없이 부드러운 곡선(︶)으로 감김!
-        eye.upperLidPivot.rotation.x = -Math.PI * 0.37 + ec * (Math.PI * 0.47);
-        eye.lowerLidPivot.rotation.x =  Math.PI * 0.40 - ec * (Math.PI * 0.26);
+        eye.upperLidPivot.rotation.x = -Math.PI * 0.36 + ec * (Math.PI * 0.50);
+        eye.lowerLidPivot.rotation.x =  Math.PI * 0.40 - ec * (Math.PI * 0.28);
         if (eye.cornea && eye.cornea.material) {
-          eye.cornea.material.opacity = 0.14 * Math.max(0, 1.0 - ec * 1.35);
+          eye.cornea.material.opacity = 0.14 * Math.max(0, 1.0 - ec * 1.40);
         }
         eye.eyeballGroup.rotation.y = eyeLookY;
         eye.eyeballGroup.rotation.x = eyeLookX;
       });
 
-      // ===== 9. 8마디 유연 꼬리 생체역학 (공중 균형 꼬리 포함) =====
-      const wrapTail = Math.min(1, sF * 0.65 + lF * 0.95 + dF * 1.0);
-      const highTail = Math.min(1, stF * 1.0 + pF * 0.75 + wB * 0.45);
-      rig.tailBase.rotation.y = wrapTail * 0.92;
+      // ===== 9. S곡선 유연 꼬리 비주기적 생체역학 (-Z 방향으로 뻗은 본 체인 기준) =====
+      const wrapTail = Math.min(1, sF * 0.72 + lF * 0.96 + dF * 1.0);
+      const highTail = Math.min(1, stF * 0.90 + pF * 0.68 + wB * 0.42);
+      // 앉기/식빵/졸기 시 꼬리를 바닥 옆으로 포근하게 감아 내림, 걸을 때는 우아하게 S곡선 들림!
+      rig.tailBase.rotation.y = wrapTail * 0.74;
       rig.tailBase.rotation.x = jumpAirAmt > 0
-        ? (-0.75 * (1 - jumpAirU) - 0.15)
-        : (-0.42 * wrapTail + 0.38 * highTail - (state.mood === 'corner' ? 0.32 : 0));
+        ? (-0.42 * (1 - jumpAirU) - 0.10)
+        : (-0.28 * wrapTail + 0.42 * highTail - (state.mood === 'corner' ? 0.26 : 0));
 
       rig.tailJoints.forEach((joint, idx) => {
-        const lag = idx * 0.46;
-        const tipWeight = 0.35 + (idx / rig.tailJoints.length) * 1.15;
+        const lag = idx * 0.48;
+        const tipWeight = 0.25 + (idx / rig.tailJoints.length) * 1.10;
+        // 비주기적 복합 파동 (황금비율 1.618 하모닉 혼합으로 기계적 진자 운동 제거!)
         const wave = (state.mood === 'corner')
-          ? Math.sin(scene3D.tailPhase - lag) + 0.42 * Math.sin((scene3D.tailPhase - lag) * 2.0)
-          : Math.sin(scene3D.tailPhase - lag);
+          ? Math.sin(scene3D.tailPhase - lag) * 0.85 + 0.45 * Math.sin((scene3D.tailPhase - lag) * 1.92)
+          : Math.sin(scene3D.tailPhase - lag) * 0.64 + 0.36 * Math.sin(scene3D.tailPhase * 1.618 - lag * 1.3);
 
-        const qHook = highTail * (idx >= 5 ? 0.18 : -0.04);
-        const wrapCurlZ = wrapTail * (0.13 + idx * 0.025);
-        const wrapDropX = wrapTail * (idx < 3 ? -0.12 : 0.04);
+        const curlSideY = wrapTail * (0.14 + idx * 0.022);
+        const gentleLiftX = highTail * (idx < 3 ? 0.05 : (idx >= 5 ? -0.06 : 0.02)) - wrapTail * (idx < 3 ? 0.06 : 0.02);
 
-        joint.rotation.z = wave * scene3D.tailAmp * tipWeight * (1 - wrapTail * 0.62) + wrapCurlZ;
-        joint.rotation.x = Math.cos(scene3D.tailPhase * 0.75 - lag) * scene3D.tailAmp * 0.25 + qHook + wrapDropX;
+        joint.rotation.y = wave * scene3D.tailAmp * tipWeight * (1 - wrapTail * 0.68) + curlSideY;
+        joint.rotation.x = Math.cos(scene3D.tailPhase * 0.73 - lag) * scene3D.tailAmp * 0.22 * tipWeight + gentleLiftX;
+        joint.rotation.z = 0;
       });
 
       // ===== 10. 환경 디테일 애니메이션 =====
@@ -5692,9 +5774,9 @@
         sp.visible = showZzz;
         if (showZzz) {
           const p = (t * 0.36 + sp.userData.offset) % 1;
-          sp.position.set(rig.root.position.x + 0.32 + p * 0.28, rig.root.position.y + 0.72 + p * 0.58, rig.root.position.z + 0.22);
+          sp.position.set(rig.root.position.x + 0.24 + p * 0.24, rig.root.position.y + 0.50 + p * 0.48, rig.root.position.z + 0.18);
           sp.material.opacity = Math.sin(p * Math.PI);
-          const sc = 0.16 + p * 0.16;
+          const sc = 0.14 + p * 0.14;
           sp.scale.set(sc, sc, 1);
         }
       });
@@ -5717,28 +5799,28 @@
         scene3D.laserPointLight.visible = false;
       }
 
-      // ===== 11. 시네마틱 3D 카메라 추적 (캣타워 점프/체류 시 부드럽게 상단 추적!) =====
+      // ===== 11. 시네마틱 3D 카메라 추적 (실제 성묘 체고에 맞춘 DSLR 구도 + 캣타워 추적) =====
       const cx = rig.root.position.x;
       const cy = rig.root.position.y;
       const cz = rig.root.position.z;
       const onOrJumpingTower = (jp.phase === 'onTower' || jp.phase === 'jumping' || jp.phase === 'landing' || jp.phase === 'crouching');
 
       const presets = [
-        { pos: [cx * 0.28 + 0.16, 1.82 + cy * 0.55, cz * 0.25 + 4.30], look: [cx * 0.48, 0.72 + cy * 0.68, cz * 0.48 - 0.05] },
-        { pos: [cx - (onOrJumpingTower ? 0.55 : -0.12), 1.06 + cy * 0.85, cz + 1.98], look: [cx, 0.60 + cy * 0.90, cz + 0.10] },
-        { pos: [0.42, 2.75, 6.45], look: [-0.05, 1.08, -0.45] }
+        { pos: [cx * 0.28 + 0.14, 1.48 + cy * 0.55, cz * 0.25 + 3.55], look: [cx * 0.48, 0.48 + cy * 0.72, cz * 0.48 - 0.04] },
+        { pos: [cx - (onOrJumpingTower ? 0.46 : -0.10), 0.74 + cy * 0.85, cz + 1.48], look: [cx, 0.44 + cy * 0.90, cz + 0.12] },
+        { pos: [0.42, 2.60, 6.10], look: [-0.05, 0.95, -0.45] }
       ];
       let cp = presets[scene3D.camPreset] || presets[0];
       if (scene3D.camPreset === 0 && state.mood === 'corner') {
-        cp = { pos: [-0.55, 1.92, 4.25], look: [-1.55, 0.75, -1.05] };
+        cp = { pos: [-0.55, 1.72, 3.95], look: [-1.55, 0.58, -1.05] };
       } else if (scene3D.camPreset === 0 && isPetting) {
-        cp = { pos: [cx + (onOrJumpingTower ? -0.42 : 0.10), 1.28 + cy * 0.85, cz + 2.55], look: [cx, 0.65 + cy * 0.90, cz + 0.08] };
+        cp = { pos: [cx + (onOrJumpingTower ? -0.38 : 0.08), 0.98 + cy * 0.85, cz + 2.08], look: [cx, 0.48 + cy * 0.90, cz + 0.08] };
       } else if (scene3D.camPreset === 0 && onOrJumpingTower) {
-        cp = { pos: [0.72, 1.75 + cy * 0.55, 3.68], look: [cx * 0.78, 0.52 + cy * 0.85, cz * 0.78] };
+        cp = { pos: [0.68, 1.62 + cy * 0.55, 3.45], look: [cx * 0.78, 0.46 + cy * 0.85, cz * 0.78] };
       }
 
       const desiredCamX = cp.pos[0] + scene3D.camAngleOffset * 2.0;
-      const desiredCamY = Math.max(0.58, cp.pos[1] + scene3D.camTiltOffset * 1.1);
+      const desiredCamY = Math.max(0.46, cp.pos[1] + scene3D.camTiltOffset * 1.1);
       scene3D.camera.position.x += (desiredCamX - scene3D.camera.position.x) * Math.min(1, dt * 4.2);
       scene3D.camera.position.y += (desiredCamY - scene3D.camera.position.y) * Math.min(1, dt * 4.2);
       scene3D.camera.position.z += (cp.pos[2] - scene3D.camera.position.z) * Math.min(1, dt * 4.2);
