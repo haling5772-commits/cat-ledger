@@ -1264,76 +1264,119 @@
     }
 
     /* =========================================================
-       4. 포근한 32x32 도트 그림체(Pixel Art) 고양이 엔진 (8품종 전종 · 전 포즈/표정)
+       4. 고정밀 80x80 하이디테일 도트 그림체(Fine Pixel Art) 고양이 엔진 (8품종 전종)
        ========================================================= */
+    const PIXEL_GRID_SIZE = 80;
+
     const PIXEL_BREED_PALETTES = {
       ragdoll: {
-        O: '#362724', B: '#f6efe6', S: '#dfd2c2', H: '#fffaf4',
-        W: '#ffffff', w: '#e7ddd1', E: '#5c4438', E2: '#5c4438', e: '#b48c84',
-        M: '#775b4b', M2: '#775b4b', T: '#d7c5b0', T2: '#d7c5b0', t: '#5d4539',
-        I: '#3a8dff', K: '#191418', L: '#ffffff', N: '#ea9aa8', P: '#f69eb2',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#8c7668',
-        style: 'ragdoll', tufts: false
+        O: '#342420', O2: '#6b5247',
+        B: '#f6efe6', S: '#e3d5c5', S2: '#cab8a4', H: '#fcf8f2', H2: '#ffffff',
+        W: '#ffffff', w: '#e7ddd2', w2: '#d3c5b6',
+        E: '#5a4236', E2: '#5a4236', Es: '#3e2c23', e: '#c79b94', e2: '#8a625c',
+        M: '#7a5d4d', Ms: '#5c4336', M2: '#7a5d4d', M2s: '#5c4336',
+        T: '#dfd0be', T2: '#dfd0be',
+        t: '#644a3d', ts: '#453127', th: '#876b5c',
+        I: '#3a8eff', I2: '#1d5ec4', I3: '#8ec7ff', K: '#151018', L: '#ffffff',
+        N: '#e895a5', N2: '#f8bcc8', P: '#f598ae', P2: '#d4667e',
+        Wh: '#efe8df', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#8c7668',
+        style: 'ragdoll', tufts: false, fluffy: true
       },
       norwegian: {
-        O: '#282321', B: '#9a8f84', S: '#746a60', H: '#bab0a4',
-        W: '#faf7f1', w: '#ded7cd', E: '#7c7166', E2: '#7c7166', e: '#dfa8a3',
-        M: '#5c5249', M2: '#5c5249', T: '#564c43', T2: '#564c43', t: '#6a5f55',
-        I: '#67c44b', K: '#181418', L: '#ffffff', N: '#db8c8a', P: '#f59eb2',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#6b6058',
-        style: 'tabby_ruff', tufts: true
+        O: '#25201e', O2: '#574e47',
+        B: '#998e83', S: '#7a7066', S2: '#5e554d', H: '#b4a99d', H2: '#cdc4b9',
+        W: '#faf7f1', w: '#e0d9ce', w2: '#c5bdb2',
+        E: '#7b7066', E2: '#7b7066', Es: '#544b43', e: '#dfa8a4', e2: '#a67470',
+        M: '#5c5249', Ms: '#423a33', M2: '#5c5249', M2s: '#423a33',
+        T: '#574d44', T2: '#574d44',
+        t: '#70655b', ts: '#4e453e', th: '#94897e',
+        I: '#5ec248', I2: '#368028', I3: '#a6eb8a', K: '#151216', L: '#ffffff',
+        N: '#d88886', N2: '#f0b2b0', P: '#f498ae', P2: '#cf667e',
+        Wh: '#ede7df', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#6b6058',
+        style: 'tabby_ruff', tufts: true, fluffy: true
       },
       mainecoon: {
-        O: '#2c1f16', B: '#b68d66', S: '#8a6442', H: '#d2ab86',
-        W: '#f5ead9', w: '#dac8b1', E: '#755438', E2: '#755438', e: '#d89b90',
-        M: '#573c25', M2: '#573c25', T: '#523721', T2: '#523721', t: '#6a492d',
-        I: '#eba320', K: '#1a1310', L: '#ffffff', N: '#cc796c', P: '#f59eb2',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#785a40',
-        style: 'tabby_ruff', tufts: true
+        O: '#2b1d14', O2: '#664934',
+        B: '#b58c65', S: '#916a47', S2: '#6e4d30', H: '#cfa780', H2: '#e3c3a1',
+        W: '#f6ebd9', w: '#decbb3', w2: '#c2ad94',
+        E: '#78563a', E2: '#78563a', Es: '#523822', e: '#d99c92', e2: '#9c675e',
+        M: '#5a3e26', Ms: '#3d2817', M2: '#5a3e26', M2s: '#3d2817',
+        T: '#543922', T2: '#543922',
+        t: '#785538', ts: '#4d341f', th: '#9e7754',
+        I: '#e8a21e', I2: '#a86b0e', I3: '#ffd56b', K: '#18110d', L: '#ffffff',
+        N: '#c97669', N2: '#e6a095', P: '#f498ae', P2: '#cf667e',
+        Wh: '#f2e8dc', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#785a40',
+        style: 'tabby_ruff', tufts: true, fluffy: true
       },
       cheese: {
-        O: '#3c2414', B: '#f4ae56', S: '#db8b30', H: '#ffd086',
-        W: '#fff5e4', w: '#ebd8be', E: '#e3933a', E2: '#e3933a', e: '#f5b0b2',
-        M: '#c46b1a', M2: '#c46b1a', T: '#c26918', T2: '#c26918', t: '#df8b33',
-        I: '#db8e18', K: '#1f140d', L: '#ffffff', N: '#f29298', P: '#f8a0b4',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#9e6230',
-        style: 'tabby', tufts: false
+        O: '#3a2212', O2: '#8a5226',
+        B: '#f3ad54', S: '#de8f34', S2: '#bf701c', H: '#ffc978', H2: '#ffe1a8',
+        W: '#fff6e6', w: '#ebd9c0', w2: '#d4be9f',
+        E: '#e39239', E2: '#e39239', Es: '#b86819', e: '#f5b0b2', e2: '#c47c80',
+        M: '#c46b1a', Ms: '#944a0c', M2: '#c46b1a', M2s: '#944a0c',
+        T: '#c46b1a', T2: '#c46b1a',
+        t: '#e39036', ts: '#b56316', th: '#ffbc6b',
+        I: '#d98f18', I2: '#965c08', I3: '#ffc957', K: '#1c120b', L: '#ffffff',
+        N: '#f08f96', N2: '#fcbac0', P: '#f79cb2', P2: '#d66882',
+        Wh: '#f7efe3', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#9e6230',
+        style: 'tabby', tufts: false, fluffy: false
       },
       tuxedo: {
-        O: '#10121b', B: '#2e3346', S: '#1e2230', H: '#4a516c',
-        W: '#f8f9fe', w: '#d6dceb', E: '#232738', E2: '#232738', e: '#a68790',
-        M: '#222636', M2: '#222636', T: '#202434', T2: '#202434', t: '#25293a',
-        I: '#7ed957', K: '#0c0e14', L: '#ffffff', N: '#4b4450', P: '#f294ac',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#4a4e60',
-        style: 'tuxedo', tufts: false
+        O: '#0d0f18', O2: '#2e344a',
+        B: '#2d3245', S: '#1f2333', S2: '#141724', H: '#444b66', H2: '#5f688a',
+        W: '#f8f9fe', w: '#dce2f0', w2: '#bcc5da',
+        E: '#222638', E2: '#222638', Es: '#131622', e: '#a88993', e2: '#6e5760',
+        M: '#222638', Ms: '#141724', M2: '#222638', M2s: '#141724',
+        T: '#202436', T2: '#202436',
+        t: '#262b3d', ts: '#151826', th: '#434a66',
+        I: '#7ad952', I2: '#428f27', I3: '#bdf595', K: '#0a0c12', L: '#ffffff',
+        N: '#4a4350', N2: '#756b7d', P: '#f092aa', P2: '#c9627d',
+        Wh: '#e6eaf5', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#565b70',
+        style: 'tuxedo', tufts: false, fluffy: false
       },
       calico: {
-        O: '#2d2327', B: '#fcf7f0', S: '#e5dbd0', H: '#ffffff',
-        W: '#ffffff', w: '#ebe1d6', E: '#e2853c', E2: '#343746', e: '#f3aeb5',
-        M: '#e2853c', M2: '#343746', T: '#e2853c', T2: '#343746', t: '#343746',
-        I: '#da9622', K: '#191418', L: '#ffffff', N: '#f29ba8', P: '#f79eb2',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#998880',
-        style: 'calico', tufts: false
+        O: '#2b2024', O2: '#786464',
+        B: '#fcf7f0', S: '#e8ded2', S2: '#cfc3b4', H: '#ffffff', H2: '#ffffff',
+        W: '#ffffff', w: '#ebe1d6', w2: '#d4c8ba',
+        E: '#e3853b', E2: '#353848', Es: '#a85a20', e: '#f3adb4', e2: '#bd7a82',
+        M: '#e3853b', Ms: '#ba6322', M2: '#353848', M2s: '#20222e',
+        T: '#e3853b', T2: '#353848',
+        t: '#353848', ts: '#1e202b', th: '#55596e',
+        I: '#d99520', I2: '#96610c', I3: '#ffce66', K: '#171217', L: '#ffffff',
+        N: '#f096a4', N2: '#fcbec8', P: '#f69ab0', P2: '#d46680',
+        Wh: '#efe8e0', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#998880',
+        style: 'calico', tufts: false, fluffy: false
       },
       rusblue: {
-        O: '#1c2330', B: '#7f8faa', S: '#5e6e88', H: '#aabbd5',
-        W: '#b4c2d9', w: '#8f9fb8', E: '#687893', E2: '#687893', e: '#9e8e9d',
-        M: '#71819c', M2: '#71819c', T: '#6d7d97', T2: '#6d7d97', t: '#657590',
-        I: '#52d66a', K: '#12161f', L: '#ffffff', N: '#4f596c', P: '#ee96ac',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#56647a',
-        style: 'solid', tufts: false
+        O: '#1a212e', O2: '#4b5973',
+        B: '#7f8faa', S: '#62728d', S2: '#48566e', H: '#9eb0cc', H2: '#c0cfe6',
+        W: '#b2c0d8', w: '#8e9eb8', w2: '#6f809c',
+        E: '#697994', E2: '#697994', Es: '#48566e', e: '#a090a0', e2: '#6d6070',
+        M: '#71819c', Ms: '#53627a', M2: '#71819c', M2s: '#53627a',
+        T: '#6c7c96', T2: '#6c7c96',
+        t: '#6c7c97', ts: '#4a5870', th: '#98aac7',
+        I: '#4ed466', I2: '#27873a', I3: '#9df5a8', K: '#10141d', L: '#ffffff',
+        N: '#4e586c', N2: '#768299', P: '#ed94aa', P2: '#c7647d',
+        Wh: '#dce4f2', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#56647a',
+        style: 'solid', tufts: false, fluffy: false
       },
       white: {
-        O: '#3c394d', B: '#fafbfe', S: '#dce2f0', H: '#ffffff',
-        W: '#ffffff', w: '#e4eaf5', E: '#f0f3fa', E2: '#f0f3fa', e: '#f7b6c7',
-        M: '#f2f5fc', M2: '#f2f5fc', T: '#e8edf7', T2: '#e8edf7', t: '#eef2fa',
-        I: '#47a6ff', K: '#1b1d28', L: '#ffffff', N: '#f59eb3', P: '#faa6ba',
-        G: '#ffd84d', g: '#d69922', R: '#ff4d6d', D: '#8c94a8',
-        style: 'solid', tufts: false
+        O: '#3b374d', O2: '#8a89a6',
+        B: '#fafbfe', S: '#e1e7f4', S2: '#c4cee2', H: '#ffffff', H2: '#ffffff',
+        W: '#ffffff', w: '#e5ebf7', w2: '#cbd5e8',
+        E: '#f1f4fc', E2: '#f1f4fc', Es: '#cdd5e8', e: '#f7b6c8', e2: '#d4869c',
+        M: '#f2f5fc', Ms: '#d5ddef', M2: '#f2f5fc', M2s: '#d5ddef',
+        T: '#e8edf7', T2: '#e8edf7',
+        t: '#eff3fc', ts: '#cfd8eb', th: '#ffffff',
+        I: '#47a6ff', I2: '#206ec4', I3: '#9cd6ff', K: '#181a26', L: '#ffffff',
+        N: '#f59ab0', N2: '#ffc4d4', P: '#faa4b8', P2: '#d96c86',
+        Wh: '#d6dce8', G: '#ffd84d', g: '#d6971e', g2: '#fff2a6', R: '#ff486c', D: '#8c94a8',
+        style: 'solid', tufts: false, fluffy: true
       }
     };
 
     const _pixelCatTexCache = {};
+    const _pixelPortraitCache = {};
 
     function hexToRgba(hex) {
       const h = hex.replace('#', '');
@@ -1345,259 +1388,498 @@
       ];
     }
 
-    function createPixelGrid(w = 32, h = 32) {
+    function createPixelGrid(w = PIXEL_GRID_SIZE, h = PIXEL_GRID_SIZE) {
       const g = new Array(h);
       for (let y = 0; y < h; y++) g[y] = new Array(w).fill('.');
       return g;
     }
 
     function pSet(g, x, y, ch) {
-      if (y >= 0 && y < g.length && x >= 0 && x < g[0].length) g[y][x] = ch;
+      const ix = Math.round(x), iy = Math.round(y);
+      if (iy >= 0 && iy < g.length && ix >= 0 && ix < g[0].length) g[iy][ix] = ch;
+    }
+
+    function pGet(g, x, y) {
+      const ix = Math.round(x), iy = Math.round(y);
+      if (iy >= 0 && iy < g.length && ix >= 0 && ix < g[0].length) return g[iy][ix];
+      return '.';
     }
 
     function pRect(g, x, y, w, h, ch) {
-      for (let yy = y; yy < y + h; yy++) {
-        for (let xx = x; xx < x + w; xx++) pSet(g, xx, yy, ch);
+      const x0 = Math.round(x), y0 = Math.round(y);
+      for (let yy = y0; yy < y0 + h; yy++) {
+        for (let xx = x0; xx < x0 + w; xx++) pSet(g, xx, yy, ch);
       }
     }
 
-    function pOutline(g) {
-      const h = g.length, w = g[0].length;
-      const toOutline = [];
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          if (g[y][x] !== '.') continue;
-          if ((y > 0 && g[y - 1][x] !== '.' && g[y - 1][x] !== 'O') ||
-              (y < h - 1 && g[y + 1][x] !== '.' && g[y + 1][x] !== 'O') ||
-              (x > 0 && g[y][x - 1] !== '.' && g[y][x - 1] !== 'O') ||
-              (x < w - 1 && g[y][x + 1] !== '.' && g[y][x + 1] !== 'O')) {
-            toOutline.push([x, y]);
+    function pLine(g, x0, y0, x1, y1, ch) {
+      let ix0 = Math.round(x0), iy0 = Math.round(y0);
+      const ix1 = Math.round(x1), iy1 = Math.round(y1);
+      const dx = Math.abs(ix1 - ix0), sx = ix0 < ix1 ? 1 : -1;
+      const dy = -Math.abs(iy1 - iy0), sy = iy0 < iy1 ? 1 : -1;
+      let err = dx + dy;
+      while (true) {
+        pSet(g, ix0, iy0, ch);
+        if (ix0 === ix1 && iy0 === iy1) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; ix0 += sx; }
+        if (e2 <= dx) { err += dx; iy0 += sy; }
+      }
+    }
+
+    function pEllipse(g, cx, cy, rx, ry, ch, onlyExisting = false) {
+      const x0 = Math.floor(cx - rx - 1), x1 = Math.ceil(cx + rx + 1);
+      const y0 = Math.floor(cy - ry - 1), y1 = Math.ceil(cy + ry + 1);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = (x - cx) / rx, dy = (y - cy) / ry;
+          if (dx * dx + dy * dy <= 1.0) {
+            if (!onlyExisting || pGet(g, x, y) !== '.') pSet(g, x, y, ch);
           }
         }
       }
-      for (let i = 0; i < toOutline.length; i++) g[toOutline[i][1]][toOutline[i][0]] = 'O';
     }
 
-    // 정면 고양이 머리(12x9 도트) + 귀 + 품종별 얼굴 무늬 + 눈/입/왕관 그리기 공용 헬퍼
-    function drawPixelFrontHead(g, pal, hx, hy, opts = {}) {
+    // 4단계 방향성 픽셀아트 클러스터 음영 타원 (상단 좌측 햇살 하이라이트 + 디더링 음영!)
+    function pShadedEllipse(g, cx, cy, rx, ry, base = 'B', sh = 'S', deep = 'S2', hi = 'H', hi2 = 'H2') {
+      const x0 = Math.floor(cx - rx - 1), x1 = Math.ceil(cx + rx + 1);
+      const y0 = Math.floor(cy - ry - 1), y1 = Math.ceil(cy + ry + 1);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const nx = (x - cx) / rx, ny = (y - cy) / ry;
+          const d2 = nx * nx + ny * ny;
+          if (d2 > 1.0) continue;
+          const light = -nx * 0.36 - ny * 0.78 + (1.0 - Math.sqrt(d2)) * 0.25;
+          const bayer = ((x + y) & 1) === 0;
+          let ch = base;
+          if (light > 0.66) ch = hi2;
+          else if (light > 0.44 || (light > 0.36 && bayer)) ch = hi;
+          else if (light < -0.42) ch = deep;
+          else if (light < -0.14 || (light < -0.05 && !bayer)) ch = sh;
+          pSet(g, x, y, ch);
+        }
+      }
+    }
+
+    function pCapsule(g, x0, y0, x1, y1, r0, r1, base = 'B', sh = 'S', hi = 'H', deep = 'S2') {
+      const minX = Math.floor(Math.min(x0, x1) - Math.max(r0, r1) - 1);
+      const maxX = Math.ceil(Math.max(x0, x1) + Math.max(r0, r1) + 1);
+      const minY = Math.floor(Math.min(y0, y1) - Math.max(r0, r1) - 1);
+      const maxY = Math.ceil(Math.max(y0, y1) + Math.max(r0, r1) + 1);
+      const vx = x1 - x0, vy = y1 - y0;
+      const vLen2 = Math.max(0.001, vx * vx + vy * vy);
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          const t = Math.max(0, Math.min(1, ((x - x0) * vx + (y - y0) * vy) / vLen2));
+          const px = x0 + vx * t, py = y0 + vy * t;
+          const r = r0 + (r1 - r0) * t;
+          const dx = x - px, dy = y - py;
+          const dist = Math.hypot(dx, dy);
+          if (dist > r) continue;
+          const ny = dy / Math.max(0.5, r);
+          const nx = dx / Math.max(0.5, r);
+          const lgt = -ny * 0.72 - nx * 0.35;
+          const bayer = ((x + y) & 1) === 0;
+          let ch = base;
+          if (lgt > 0.48) ch = hi;
+          else if (lgt < -0.45) ch = deep;
+          else if (lgt < -0.10 || (lgt < 0.02 && !bayer)) ch = sh;
+          pSet(g, x, y, ch);
+        }
+      }
+    }
+
+    function pTriangle(g, x0, y0, x1, y1, x2, y2, ch, onlyExisting = false) {
+      const minX = Math.floor(Math.min(x0, x1, x2));
+      const maxX = Math.ceil(Math.max(x0, x1, x2));
+      const minY = Math.floor(Math.min(y0, y1, y2));
+      const maxY = Math.ceil(Math.max(y0, y1, y2));
+      const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+      if (Math.abs(area) < 0.001) return;
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          const w0 = ((x1 - x) * (y2 - y) - (x2 - x) * (y1 - y)) / area;
+          const w1 = ((x2 - x) * (y0 - y) - (x0 - x) * (y2 - y)) / area;
+          const w2 = 1.0 - w0 - w1;
+          if (w0 >= -0.02 && w1 >= -0.02 && w2 >= -0.02) {
+            if (!onlyExisting || pGet(g, x, y) !== '.') pSet(g, x, y, ch);
+          }
+        }
+      }
+    }
+
+    // 부드럽게 휘어진 다관절 도트 꼬리 (품종별 줄무늬·랙돌 그라데이션·삼색이 얼룩 반영!)
+    function pCurveTail(g, pts, rStart, rEnd, pal) {
+      const segs = pts.length - 1;
+      for (let s = 0; s < segs; s++) {
+        const u0 = s / segs, u1 = (s + 1) / segs;
+        const r0 = rStart + (rEnd - rStart) * u0;
+        const r1 = rStart + (rEnd - rStart) * u1;
+        let base = 't', sh = 'ts', hi = 'th';
+        if (pal.style === 'ragdoll') {
+          if (u0 < 0.25) { base = 'S'; sh = 'S2'; hi = 'B'; }
+          else if (u0 < 0.55) { base = 'M'; sh = 'Ms'; hi = 'T'; }
+          else { base = 't'; sh = 'ts'; hi = 'th'; }
+        } else if (pal.style === 'calico') {
+          if (s % 3 === 0) { base = 'B'; sh = 'S'; hi = 'H'; }
+          else if (s % 3 === 1) { base = 'T'; sh = 'Ms'; hi = 'T'; }
+          else { base = 't'; sh = 'ts'; hi = 'th'; }
+        } else if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
+          if (s % 2 === 1) { base = 'M'; sh = 'Ms'; hi = 't'; }
+        }
+        pCapsule(g, pts[s][0], pts[s][1], pts[s + 1][0], pts[s + 1][1], r0, r1, base, sh, hi, sh);
+      }
+    }
+
+    // 프로 픽셀아트 셀렉티브 외곽선(Sel-Out): 아래/그늘은 깊은 O, 윗면 햇살 쪽은 부드러운 O2!
+    function pSelOutline(g) {
+      const h = g.length, w = g[0].length;
+      const edges = [];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (g[y][x] !== '.') continue;
+          const up = y > 0 ? g[y - 1][x] : '.';
+          const dn = y < h - 1 ? g[y + 1][x] : '.';
+          const lf = x > 0 ? g[y][x - 1] : '.';
+          const rt = x < w - 1 ? g[y][x + 1] : '.';
+          const solid = (c) => c !== '.' && c !== 'O' && c !== 'O2' && c !== 'Wh';
+          if (solid(up) || solid(dn) || solid(lf) || solid(rt)) {
+            // 상단·좌상단 햇살을 받는 외곽은 살짝 밝은 O2로 고급스러운 픽셀 라인 구현!
+            const isSunEdge = solid(dn) && !solid(up) && (dn === 'H' || dn === 'H2' || dn === 'B' || dn === 'W' || dn === 'E' || dn === 'G');
+            edges.push([x, y, isSunEdge ? 'O2' : 'O']);
+          }
+        }
+      }
+      for (let i = 0; i < edges.length; i++) g[edges[i][1]][edges[i][0]] = edges[i][2];
+    }
+
+    // 고정밀 6x6 도트 고양이 눈 (3톤 홍채 그라데이션 + 세로 동공 + 창문 캐치라이트!)
+    function drawDetailedPixelEye(g, cx, cy, eyeMode, isLeft) {
+      if (eyeMode === 'closed') {
+        // 포근하게 감은 아몬드 속눈썹 곡선
+        pLine(g, cx - 3, cy + 1, cx - 2, cy + 2, 'O');
+        pLine(g, cx - 1, cy + 2, cx + 1, cy + 2, 'O');
+        pLine(g, cx + 2, cy + 2, cx + 3, cy + 1, 'O');
+        return;
+      }
+      if (eyeMode === 'happy') {
+        // 쓰다듬기 / 그루밍 ^ ^ 반달 웃는 눈
+        pSet(g, cx - 3, cy + 1, 'O'); pSet(g, cx - 2, cy, 'O');
+        pLine(g, cx - 1, cy - 1, cx + 1, cy - 1, 'O');
+        pSet(g, cx + 2, cy, 'O'); pSet(g, cx + 3, cy + 1, 'O');
+        return;
+      }
+
+      // 기본/반눈/확장/시무룩 6x5 ~ 6x6 정밀 홍채
+      const topY = (eyeMode === 'half' || eyeMode === 'sulky') ? cy - 1 : cy - 2;
+      // 3톤 홍채 채우기 (상단 어두운 I2 -> 중간 생생한 I -> 하단 빛나는 초승달 I3!)
+      for (let dy = topY - cy; dy <= 2; dy++) {
+        const hw = (Math.abs(dy) === 2) ? 2 : 3;
+        for (let dx = -hw; dx <= hw; dx++) {
+          let ch = 'I';
+          if (dy <= topY - cy) ch = 'I2';
+          else if (dy === 2) ch = 'I3';
+          pSet(g, cx + dx, cy + dy, ch);
+        }
+      }
+
+      // 동공: 기본은 실제 고양이 세로 타원 동공, 점프/장난감 시 크고 둥근 확장 동공!
+      if (eyeMode === 'wide') {
+        pRect(g, cx - 1, cy - 1, 3, 3, 'K');
+        pSet(g, cx, cy - 2, 'K');
+        pSet(g, cx, cy + 2, 'K');
+      } else {
+        // 세로 슬릿 동공
+        pRect(g, cx, topY, 1, 4 - (topY - (cy - 2)), 'K');
+        pSet(g, cx + (isLeft ? 1 : -1), cy, 'K');
+        pSet(g, cx + (isLeft ? 1 : -1), cy + 1, 'K');
+      }
+
+      // 상단 아이라인 속눈썹 아치
+      if (eyeMode === 'sulky') {
+        const tilt = isLeft ? 1 : -1;
+        pLine(g, cx - 3, topY - tilt, cx + 3, topY + tilt, 'O');
+      } else {
+        pLine(g, cx - 2, topY - 1, cx + 2, topY - 1, 'O');
+        pSet(g, cx - 3, topY, 'O');
+        pSet(g, cx + 3, topY, 'O');
+      }
+
+      // 눈물방울처럼 빛나는 창문 캐치라이트(L) + 보조 반짝임
+      pSet(g, cx - 1, topY, 'L');
+      pSet(g, cx - 2, topY + 1, 'L');
+      if (eyeMode !== 'half' && eyeMode !== 'sulky') {
+        pSet(g, cx + 2, cy + 1, 'L');
+      }
+    }
+
+    // 고정밀 정면 고양이 머리 (28x22 도트 · 입체 속귀 · 품종 페더링 · 수염 · 왕관)
+    function drawFineFrontHead(g, pal, cx, cy, opts = {}) {
       const {
-        eyeMode = 'open', // 'open' | 'half' | 'closed' | 'happy' | 'wide' | 'sulky'
+        eyeMode = 'open',
         mouthOpen = false,
-        earTwitch = 0, // -1 left, 1 right, 0 none
+        earTwitch = 0,
         earFlat = false,
         crown = false,
-        blush = false
+        blush = false,
+        whiskerOut = null
       } = opts;
 
-      // 1. 귀 (기본 뾰족 도트 귀 / 삐짐 시 젖힌 비행기 귀 / 쫑긋 미세 트위치)
+      // 1. 입체 고양이 귀 (둥근 끝단 + 깊은 귓바퀴 음영 + 속귀 솜털)
       if (earFlat) {
-        // 비행기 귀 (옆으로 납작!)
-        pRect(g, hx - 2, hy + 2, 4, 2, 'E'); pSet(g, hx - 1, hy + 3, 'e');
-        pRect(g, hx + 10, hy + 2, 4, 2, 'E2'); pSet(g, hx + 12, hy + 3, 'e');
+        // 삐짐 비행기 귀 (양옆으로 납작하게 젖힘)
+        pTriangle(g, cx - 9, cy - 8, cx - 21, cy - 4, cx - 11, cy + 1, 'E');
+        pTriangle(g, cx - 11, cy - 5, cx - 18, cy - 3, cx - 12, cy - 1, 'e');
+        pTriangle(g, cx + 9, cy - 8, cx + 21, cy - 4, cx + 11, cy + 1, 'E2');
+        pTriangle(g, cx + 11, cy - 5, cx + 18, cy - 3, cx + 12, cy - 1, 'e');
       } else {
-        const lDy = earTwitch < 0 ? 1 : 0;
-        const rDy = earTwitch > 0 ? 1 : 0;
-        // 왼쪽 귀
-        pSet(g, hx + 1, hy - 3 + lDy, 'E');
-        pRect(g, hx + 0, hy - 2 + lDy, 3, 2, 'E');
-        pRect(g, hx + 0, hy + 0 + lDy, 4, 1, 'E');
-        pSet(g, hx + 1, hy - 1 + lDy, 'e');
-        pSet(g, hx + 2, hy + 0 + lDy, 'e');
-        // 오른쪽 귀
-        pSet(g, hx + 10, hy - 3 + rDy, 'E2');
-        pRect(g, hx + 9, hy - 2 + rDy, 3, 2, 'E2');
-        pRect(g, hx + 8, hy + 0 + rDy, 4, 1, 'E2');
-        pSet(g, hx + 10, hy - 1 + rDy, 'e');
-        pSet(g, hx + 9, hy + 0 + rDy, 'e');
-        // 메인쿤/노르웨이 숲 귀 끝 털(Lynx tufts)
+        const lDy = earTwitch < 0 ? 2 : 0;
+        const rDy = earTwitch > 0 ? 2 : 0;
+        // 왼귀
+        pTriangle(g, cx - 13, cy - 5 + lDy, cx - 12, cy - 18 + lDy, cx - 3, cy - 10 + lDy, 'E');
+        pEllipse(g, cx - 11, cy - 17 + lDy, 1.5, 1.5, 'E'); // 둥근 귀 끝!
+        pTriangle(g, cx - 11, cy - 6 + lDy, cx - 11, cy - 14 + lDy, cx - 5, cy - 9 + lDy, 'e');
+        pTriangle(g, cx - 10, cy - 6 + lDy, cx - 10, cy - 10 + lDy, cx - 6, cy - 8 + lDy, 'e2');
+        pSet(g, cx - 7, cy - 10 + lDy, 'W'); pSet(g, cx - 8, cy - 9 + lDy, 'W'); // 가느다란 귀속털
+        // 오른귀
+        pTriangle(g, cx + 13, cy - 5 + rDy, cx + 12, cy - 18 + rDy, cx + 3, cy - 10 + rDy, 'E2');
+        pEllipse(g, cx + 11, cy - 17 + rDy, 1.5, 1.5, 'E2');
+        pTriangle(g, cx + 11, cy - 6 + rDy, cx + 11, cy - 14 + rDy, cx + 5, cy - 9 + rDy, 'e');
+        pTriangle(g, cx + 10, cy - 6 + rDy, cx + 10, cy - 10 + rDy, cx + 6, cy - 8 + rDy, 'e2');
+        pSet(g, cx + 7, cy - 10 + rDy, 'W'); pSet(g, cx + 8, cy - 9 + rDy, 'W');
+        // 메인쿤/노르웨이 숲 귀 끝 링스 털!
         if (pal.tufts) {
-          pSet(g, hx + 1, hy - 4 + lDy, 'M');
-          pSet(g, hx + 10, hy - 4 + rDy, 'M2');
+          pLine(g, cx - 12, cy - 18 + lDy, cx - 13, cy - 21 + lDy, 'M');
+          pLine(g, cx + 12, cy - 18 + rDy, cx + 13, cy - 21 + rDy, 'M2');
         }
       }
 
-      // 2. 둥글고 포근한 고양이 두상 + 보송한 양볼 털
-      pRect(g, hx + 1, hy + 0, 10, 1, 'H');
-      pRect(g, hx + 0, hy + 1, 12, 7, 'B');
-      pRect(g, hx + 1, hy + 8, 10, 1, 'S');
-      // 양쪽 볼살 털(Cheek fluff)
-      pRect(g, hx - 1, hy + 4, 1, 3, 'B');
-      pRect(g, hx + 12, hy + 4, 1, 3, 'B');
-      pSet(g, hx - 1, hy + 6, 'S');
-      pSet(g, hx + 12, hy + 6, 'S');
+      // 2. 두개골 + 포근한 양볼 털 술(Cheek fluff)
+      pShadedEllipse(g, cx, cy, 13.5, 10.5, 'B', 'S', 'S2', 'H', 'H2');
+      // 양쪽 볼살 털 뭉치
+      pShadedEllipse(g, cx - 12, cy + 3, 4.2, 4.2, 'B', 'S', 'S2', 'B', 'H');
+      pShadedEllipse(g, cx + 12, cy + 3, 4.2, 4.2, 'B', 'S', 'S2', 'B', 'H');
+      if (pal.fluffy) {
+        pSet(g, cx - 16, cy + 2, 'B'); pSet(g, cx - 16, cy + 4, 'S');
+        pSet(g, cx + 16, cy + 2, 'B'); pSet(g, cx + 16, cy + 4, 'S');
+      }
+      // 턱 라인
+      pShadedEllipse(g, cx, cy + 7.5, 7.2, 3.6, 'B', 'S', 'S2', 'B', 'B');
 
-      // 3. 품종별 고유 얼굴 도트 무늬
+      // 3. 품종별 하이디테일 얼굴 무늬 (클리핑으로 두상 내부에만 정교하게!)
       if (pal.style === 'ragdoll') {
-        // 정통 랙돌 실바이컬러: 정수리~양쪽 눈가 세피아 마스크 + 대칭 역V자 화이트 블레이즈!
-        pRect(g, hx + 1, hy + 0, 10, 2, 'M');
-        pRect(g, hx + 0, hy + 2, 5, 4, 'M');
-        pRect(g, hx + 7, hy + 2, 5, 4, 'M');
-        pSet(g, hx - 1, hy + 4, 'M'); pSet(g, hx + 12, hy + 4, 'M');
-        // 역V 화이트 블레이즈
-        pRect(g, hx + 5, hy + 2, 2, 2, 'W');
-        pRect(g, hx + 4, hy + 4, 4, 2, 'W');
-        pRect(g, hx + 2, hy + 6, 8, 3, 'W');
+        // 정통 랙돌 실바이컬러: 정수리~양쪽 눈 바깥쪽 세피아 마스크 + 부드러운 디더링 페더링 + 대칭 역V 화이트 블레이즈!
+        for (let y = cy - 11; y <= cy + 6; y++) {
+          for (let x = cx - 16; x <= cx + 16; x++) {
+            if (pGet(g, x, y) === '.') continue;
+            const dx = Math.abs(x - cx), dy = y - cy;
+            const inMask = (dy < -2 && dx < 14) || (dy >= -2 && dy <= 5 && dx >= 3 && dx <= 15);
+            if (!inMask) continue;
+            const edgeFeather = (dy > 3 || (dx < 5 && dy > -4)) && (((x + y) & 1) === 0);
+            if (!edgeFeather) {
+              pSet(g, x, y, dy > 2 || dx > 11 ? 'Ms' : 'M');
+            }
+          }
+        }
+        // 정교한 역V 화이트 블레이즈 + 크림 주둥이
+        pTriangle(g, cx, cy - 5, cx - 9, cy + 9, cx + 9, cy + 9, 'W', true);
+        pEllipse(g, cx, cy + 6.5, 7.2, 4.2, 'W', true);
+        pEllipse(g, cx, cy + 9.2, 5.4, 2.0, 'w', true);
       } else if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-        // 태비 이마 M자 줄무늬 + 볼 줄무늬 + 크림 주둥이
-        pSet(g, hx + 4, hy + 0, 'M'); pSet(g, hx + 7, hy + 0, 'M');
-        pSet(g, hx + 4, hy + 1, 'M'); pSet(g, hx + 5, hy + 2, 'M');
-        pSet(g, hx + 6, hy + 2, 'M'); pSet(g, hx + 7, hy + 1, 'M');
-        pSet(g, hx + 0, hy + 4, 'M'); pSet(g, hx + 1, hy + 5, 'M');
-        pSet(g, hx + 11, hy + 4, 'M'); pSet(g, hx + 10, hy + 5, 'M');
-        pRect(g, hx + 3, hy + 6, 6, 3, 'W');
+        // 태비 이마 M자 줄무늬
+        pLine(g, cx - 5, cy - 8, cx - 4, cy - 3, 'M');
+        pLine(g, cx - 3, cy - 8, cx, cy - 4, 'M');
+        pLine(g, cx + 3, cy - 8, cx, cy - 4, 'M');
+        pLine(g, cx + 5, cy - 8, cx + 4, cy - 3, 'M');
+        // 양볼 2줄 줄무늬
+        pLine(g, cx - 14, cy + 1, cx - 9, cy + 2, 'M');
+        pLine(g, cx - 13, cy + 4, cx - 9, cy + 5, 'Ms');
+        pLine(g, cx + 14, cy + 1, cx + 9, cy + 2, 'M');
+        pLine(g, cx + 13, cy + 4, cx + 9, cy + 5, 'Ms');
+        // 밝은 눈가 하이라이트 + 크림 주둥이
+        pEllipse(g, cx - 6, cy - 1, 3.2, 2.2, 'H', true);
+        pEllipse(g, cx + 6, cy - 1, 3.2, 2.2, 'H', true);
+        pEllipse(g, cx, cy + 6.5, 6.8, 4.2, 'W', true);
+        pEllipse(g, cx, cy + 9.2, 5.0, 1.8, 'w', true);
       } else if (pal.style === 'tuxedo') {
-        // 턱시도: 검정 두상 + 깔끔한 역V 화이트 턱/주둥이
-        pRect(g, hx + 5, hy + 5, 2, 1, 'W');
-        pRect(g, hx + 3, hy + 6, 6, 3, 'W');
+        // 턱시도: 깔끔한 흰 역V 코~주둥이~턱
+        pTriangle(g, cx, cy + 1, cx - 8, cy + 10, cx + 8, cy + 10, 'W', true);
+        pEllipse(g, cx, cy + 7.2, 6.5, 3.8, 'W', true);
+        pEllipse(g, cx, cy + 9.5, 4.8, 1.6, 'w', true);
       } else if (pal.style === 'calico') {
-        // 삼색이: 왼쪽 귀~이마 치즈 얼룩 + 오른쪽 귀~볼 차콜 얼룩!
-        pRect(g, hx + 0, hy + 0, 5, 4, 'M');
-        pSet(g, hx - 1, hy + 4, 'M');
-        pRect(g, hx + 8, hy + 0, 4, 5, 'M2');
-        pSet(g, hx + 12, hy + 4, 'M2');
+        // 삼색이: 좌측 치즈 얼룩 + 우측 차콜 얼룩 (유기적인 곡선 + 털끝 디더링)
+        pEllipse(g, cx - 8, cy - 4, 7.5, 7.0, 'M', true);
+        pEllipse(g, cx - 11, cy + 1, 4.5, 4.0, 'Ms', true);
+        pEllipse(g, cx + 8, cy - 3, 7.5, 7.2, 'M2', true);
+        pEllipse(g, cx + 11, cy + 2, 4.2, 3.8, 'M2s', true);
+        pEllipse(g, cx, cy + 6.5, 6.8, 4.0, 'W', true);
       } else {
-        // 러시안블루 / 흰고양이: 정수리 은은한 하이라이트 + 부드러운 주둥이
-        pRect(g, hx + 3, hy + 0, 6, 1, 'H');
-        pRect(g, hx + 4, hy + 6, 4, 2, 'W');
+        // 러시안블루 / 흰 고양이: 은은한 주둥이 솜털 하이라이트
+        pEllipse(g, cx, cy + 6.2, 6.0, 3.4, 'W', true);
       }
 
-      // 4. 또렷하고 생기 있는 도트 고양이 눈 (표정/깜빡임 반영)
-      const lx = hx + 2, rx = hx + 8, ey = hy + 4;
-      if (eyeMode === 'closed') {
-        pRect(g, lx, ey + 1, 2, 1, 'O');
-        pRect(g, rx, ey + 1, 2, 1, 'O');
-      } else if (eyeMode === 'happy') {
-        // 행복/쓰다듬기 ^ ^ 눈
-        pSet(g, lx, ey + 1, 'O'); pSet(g, lx + 1, ey, 'O'); pSet(g, lx + 2, ey + 1, 'O');
-        pSet(g, rx - 1, ey + 1, 'O'); pSet(g, rx, ey, 'O'); pSet(g, rx + 1, ey + 1, 'O');
-      } else if (eyeMode === 'half') {
-        pRect(g, lx, ey, 2, 1, 'S');
-        pSet(g, lx, ey + 1, 'I'); pSet(g, lx + 1, ey + 1, 'K');
-        pRect(g, rx, ey, 2, 1, 'S');
-        pSet(g, rx, ey + 1, 'K'); pSet(g, rx + 1, ey + 1, 'I');
-      } else if (eyeMode === 'wide') {
-        // 점프/장난감 동공 확장 반짝 눈
-        pRect(g, lx, ey, 2, 2, 'K'); pSet(g, lx, ey, 'L'); pSet(g, lx + 1, ey + 1, 'I');
-        pRect(g, rx, ey, 2, 2, 'K'); pSet(g, rx, ey, 'L'); pSet(g, rx + 1, ey + 1, 'I');
-      } else if (eyeMode === 'sulky') {
-        // 시무룩 찌푸린 눈썹 + 반눈
-        pSet(g, lx, ey, 'O'); pSet(g, lx + 1, ey, 'O');
-        pSet(g, lx, ey + 1, 'I'); pSet(g, lx + 1, ey + 1, 'K');
-        pSet(g, rx, ey, 'O'); pSet(g, rx + 1, ey, 'O');
-        pSet(g, rx, ey + 1, 'K'); pSet(g, rx + 1, ey + 1, 'I');
-      } else {
-        // 기본 초롱초롱 도트 눈 (2x2: 컬러 홍채 + 동공 + 1px 하이라이트!)
-        pSet(g, lx, ey, 'L');     pSet(g, lx + 1, ey, 'K');
-        pSet(g, lx, ey + 1, 'I'); pSet(g, lx + 1, ey + 1, 'I');
-        pSet(g, rx, ey, 'L');     pSet(g, rx + 1, ey, 'K');
-        pSet(g, rx, ey + 1, 'I'); pSet(g, rx + 1, ey + 1, 'I');
-      }
+      // 4. 고정밀 6x6 고양이 눈 (양쪽)
+      drawDetailedPixelEye(g, cx - 6, cy + 0, eyeMode, true);
+      drawDetailedPixelEye(g, cx + 6, cy + 0, eyeMode, false);
 
-      // 쓰다듬기 볼터치
+      // 쓰다듬기 / 졸기 / 그루밍 포근한 도트 볼터치
       if (blush) {
-        pSet(g, hx + 1, hy + 6, 'P');
-        pSet(g, hx + 10, hy + 6, 'P');
+        pRect(g, cx - 11, cy + 4, 3, 2, 'P');
+        pRect(g, cx + 9, cy + 4, 3, 2, 'P');
       }
 
-      // 5. 귀여운 2px 도트 코 & 입 (야옹 시 핑크 입 열림!)
-      pRect(g, hx + 5, hy + 6, 2, 1, 'N');
+      // 5. 정교한 삼각 도트 코 + 콧구멍 + W자 입 (야옹 시 분홍 입 + 혀!)
+      pRect(g, cx - 1, cy + 4, 3, 1, 'N');
+      pSet(g, cx, cy + 5, 'N');
+      pSet(g, cx - 1, cy + 4, 'N2'); // 촉촉한 코 하이라이트
       if (mouthOpen) {
-        pRect(g, hx + 5, hy + 7, 2, 2, 'P');
+        pEllipse(g, cx, cy + 7.5, 2.6, 2.2, 'P2');
+        pRect(g, cx - 1, cy + 7, 3, 2, 'P');
+        pSet(g, cx - 2, cy + 6, 'O'); pSet(g, cx + 2, cy + 6, 'O');
       } else {
-        pSet(g, hx + 4, hy + 7, 'D');
-        pSet(g, hx + 7, hy + 7, 'D');
+        // 섬세한 고양이 ω 입술
+        pSet(g, cx, cy + 6, 'O2');
+        pSet(g, cx - 1, cy + 7, 'O2'); pSet(g, cx - 2, cy + 7, 'O2'); pSet(g, cx - 3, cy + 6, 'O2');
+        pSet(g, cx + 1, cy + 7, 'O2'); pSet(g, cx + 2, cy + 7, 'O2'); pSet(g, cx + 3, cy + 6, 'O2');
       }
 
-      // 6. 성묘 졸업 황금 도트 왕관 (4단계)
+      // 6. 성묘 졸업 황금 도트 왕관 (보석·하이라이트 포함!)
       if (crown) {
-        pSet(g, hx + 3, hy - 3, 'G'); pSet(g, hx + 6, hy - 3, 'G'); pSet(g, hx + 8, hy - 3, 'G');
-        pRect(g, hx + 3, hy - 2, 6, 2, 'G');
-        pRect(g, hx + 3, hy - 1, 6, 1, 'g');
-        pSet(g, hx + 5, hy - 1, 'R'); pSet(g, hx + 6, hy - 1, 'R');
+        const ky = cy - 11;
+        pRect(g, cx - 6, ky - 3, 13, 3, 'G');
+        pRect(g, cx - 6, ky - 1, 13, 1, 'g');
+        pTriangle(g, cx - 6, ky - 3, cx - 5, ky - 7, cx - 3, ky - 3, 'G');
+        pTriangle(g, cx - 2, ky - 3, cx, ky - 8, cx + 2, ky - 3, 'G');
+        pTriangle(g, cx + 3, ky - 3, cx + 5, ky - 7, cx + 6, ky - 3, 'G');
+        pSet(g, cx, ky - 7, 'g2'); pSet(g, cx - 5, ky - 6, 'g2'); pSet(g, cx + 5, ky - 6, 'g2');
+        pRect(g, cx - 1, ky - 3, 3, 2, 'R');
+        pSet(g, cx - 4, ky - 2, 'I3'); pSet(g, cx + 4, ky - 2, 'I3');
+      }
+
+      // 수염 좌표 등록 (외곽선 패스 후 1px 초미세 수염으로 그려 뭉툭함 제로!)
+      if (whiskerOut) {
+        whiskerOut.push(
+          [cx - 9, cy + 5, cx - 20, cy + 3],
+          [cx - 9, cy + 6, cx - 21, cy + 6],
+          [cx - 8, cy + 7, cx - 19, cy + 9],
+          [cx + 9, cy + 5, cx + 20, cy + 3],
+          [cx + 9, cy + 6, cx + 21, cy + 6],
+          [cx + 8, cy + 7, cx + 19, cy + 9]
+        );
       }
     }
 
-    // 측면 고양이 머리(오른쪽을 바라보는 9x8 도트) — 걷기 · 기지개 · 점프 · 식사용
-    function drawPixelSideHead(g, pal, hx, hy, opts = {}) {
-      const { eyeMode = 'open', mouthOpen = false, earTwitch = 0, crown = false, blush = false } = opts;
-      // 귀 (뒤귀 + 앞귀)
-      const tDy = earTwitch !== 0 ? 1 : 0;
-      pRect(g, hx + 1, hy - 2 + tDy, 2, 2, 'E'); pSet(g, hx + 2, hy - 1 + tDy, 'e');
-      pRect(g, hx + 5, hy - 2, 2, 2, 'E2');
+    // 고정밀 측면 고양이 머리 (오른쪽을 향하는 22x18 도트 · 주둥이·귀·눈·수염!)
+    function drawFineSideHead(g, pal, cx, cy, opts = {}) {
+      const { eyeMode = 'open', mouthOpen = false, earTwitch = 0, crown = false, blush = false, whiskerOut = null } = opts;
+      const tDy = earTwitch !== 0 ? 2 : 0;
+      // 먼쪽 귀(약간 뒤) + 가까운 귀(입체 속귀)
+      pTriangle(g, cx + 2, cy - 6, cx + 6, cy - 16, cx + 9, cy - 6, 'E2');
+      pTriangle(g, cx - 7, cy - 4 + tDy, cx - 5, cy - 16 + tDy, cx + 2, cy - 8 + tDy, 'E');
+      pTriangle(g, cx - 5, cy - 5 + tDy, cx - 4, cy - 13 + tDy, cx, cy - 7 + tDy, 'e');
+      pSet(g, cx - 4, cy - 8 + tDy, 'e2');
       if (pal.tufts) {
-        pSet(g, hx + 1, hy - 3 + tDy, 'M');
-        pSet(g, hx + 6, hy - 3, 'M2');
+        pLine(g, cx - 5, cy - 16 + tDy, cx - 6, cy - 19 + tDy, 'M');
+        pLine(g, cx + 6, cy - 16, cx + 7, cy - 19, 'M2');
       }
 
-      // 두상 + 주둥이
-      pRect(g, hx + 1, hy + 0, 7, 1, 'H');
-      pRect(g, hx + 0, hy + 1, 9, 6, 'B');
-      pRect(g, hx + 8, hy + 3, 2, 3, 'B'); // 살짝 나온 고양이 주둥이
-      pRect(g, hx + 1, hy + 7, 8, 1, 'S');
+      // 두상 + 앞으로 뻗은 고양이 주둥이
+      pShadedEllipse(g, cx, cy, 10.5, 9.2, 'B', 'S', 'S2', 'H', 'H2');
+      pShadedEllipse(g, cx + 9, cy + 3, 4.2, 3.6, 'B', 'S', 'S2', 'B', 'H');
 
-      // 품종 얼굴 무늬
+      // 품종 무늬
       if (pal.style === 'ragdoll') {
-        pRect(g, hx + 1, hy + 0, 7, 3, 'M');
-        pRect(g, hx + 3, hy + 2, 5, 3, 'M');
-        pRect(g, hx + 6, hy + 5, 4, 2, 'W');
+        pEllipse(g, cx + 1, cy - 3, 9.5, 6.2, 'M', true);
+        pEllipse(g, cx + 5, cy + 1, 6.0, 4.2, 'Ms', true);
+        pEllipse(g, cx + 9, cy + 5, 4.6, 3.0, 'W', true);
       } else if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-        pSet(g, hx + 2, hy + 1, 'M'); pSet(g, hx + 4, hy + 1, 'M');
-        pSet(g, hx + 1, hy + 4, 'M'); pSet(g, hx + 2, hy + 5, 'M');
-        pRect(g, hx + 7, hy + 5, 3, 2, 'W');
+        pLine(g, cx - 3, cy - 7, cx + 2, cy - 4, 'M');
+        pLine(g, cx + 1, cy - 7, cx + 5, cy - 4, 'M');
+        pLine(g, cx - 6, cy + 2, cx - 1, cy + 3, 'M');
+        pLine(g, cx - 5, cy + 5, cx, cy + 6, 'Ms');
+        pEllipse(g, cx + 9, cy + 5, 4.4, 2.8, 'W', true);
       } else if (pal.style === 'tuxedo') {
-        pRect(g, hx + 7, hy + 5, 3, 2, 'W');
+        pEllipse(g, cx + 9, cy + 5, 4.4, 2.8, 'W', true);
       } else if (pal.style === 'calico') {
-        pRect(g, hx + 0, hy + 0, 4, 4, 'M');
-        pRect(g, hx + 5, hy + 0, 3, 3, 'M2');
+        pEllipse(g, cx - 3, cy - 4, 6.8, 5.5, 'M', true);
+        pEllipse(g, cx + 5, cy - 3, 5.2, 4.5, 'M2', true);
       }
 
-      // 측면 눈 (오른쪽을 향함)
-      const ex = hx + 5, ey = hy + 3;
-      if (eyeMode === 'closed' || eyeMode === 'happy') {
-        pRect(g, ex, ey + 1, 2, 1, 'O');
-      } else if (eyeMode === 'half') {
-        pSet(g, ex, ey + 1, 'I'); pSet(g, ex + 1, ey + 1, 'K');
-      } else if (eyeMode === 'wide') {
-        pRect(g, ex, ey, 2, 2, 'K'); pSet(g, ex, ey, 'L'); pSet(g, ex + 1, ey + 1, 'I');
-      } else {
-        pSet(g, ex, ey, 'L'); pSet(g, ex + 1, ey, 'K');
-        pSet(g, ex, ey + 1, 'I'); pSet(g, ex + 1, ey + 1, 'I');
-      }
-      if (blush) pSet(g, hx + 4, hy + 5, 'P');
+      // 측면 정밀 눈
+      drawDetailedPixelEye(g, cx + 4, cy + 0, eyeMode, false);
+      if (blush) pRect(g, cx + 1, cy + 4, 3, 2, 'P');
 
-      // 코 & 입
-      pSet(g, hx + 9, hy + 4, 'N');
+      // 촉촉한 코 & 입
+      pRect(g, cx + 11, cy + 2, 2, 2, 'N');
+      pSet(g, cx + 12, cy + 2, 'N2');
       if (mouthOpen) {
-        pRect(g, hx + 8, hy + 5, 2, 2, 'P');
+        pRect(g, cx + 9, cy + 5, 3, 2, 'P');
+        pSet(g, cx + 10, cy + 6, 'P2');
+      } else {
+        pLine(g, cx + 9, cy + 5, cx + 12, cy + 5, 'O2');
       }
 
       if (crown) {
-        pSet(g, hx + 2, hy - 3, 'G'); pSet(g, hx + 4, hy - 3, 'G'); pSet(g, hx + 6, hy - 3, 'G');
-        pRect(g, hx + 2, hy - 2, 5, 2, 'G');
-        pSet(g, hx + 4, hy - 1, 'R');
+        const ky = cy - 9;
+        pRect(g, cx - 4, ky - 3, 9, 3, 'G');
+        pTriangle(g, cx - 4, ky - 3, cx - 3, ky - 6, cx - 1, ky - 3, 'G');
+        pTriangle(g, cx - 1, ky - 3, cx + 1, ky - 7, cx + 3, ky - 3, 'G');
+        pTriangle(g, cx + 2, ky - 3, cx + 4, ky - 6, cx + 5, ky - 3, 'G');
+        pRect(g, cx, ky - 2, 2, 2, 'R');
+      }
+
+      if (whiskerOut) {
+        whiskerOut.push(
+          [cx + 9, cy + 4, cx + 18, cy + 2],
+          [cx + 9, cy + 5, cx + 19, cy + 5],
+          [cx + 8, cy + 6, cx + 17, cy + 8]
+        );
       }
     }
 
-    function applyBodyBreedMarkings(g, pal, bx, by, bw, bh, isSide) {
-      if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-        for (let sx = bx + 2; sx < bx + bw - 1; sx += 3) {
-          pRect(g, sx, by, 1, Math.min(3, bh - 2), 'T');
+    function applyFineBodyMarkings(g, pal, bx0, by0, bx1, by1, isSide) {
+      for (let y = by0; y <= by1; y++) {
+        for (let x = bx0; x <= bx1; x++) {
+          const cur = pGet(g, x, y);
+          if (cur === '.' || cur === 'W' || cur === 'w' || cur === 'w2') continue;
+          const u = (x - bx0) / Math.max(1, bx1 - bx0);
+          const v = (y - by0) / Math.max(1, by1 - by0);
+          if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
+            if (v < 0.62) {
+              const stripe = Math.sin(u * 20.0 + v * 3.0);
+              if (stripe > 0.68) pSet(g, x, y, v < 0.25 ? 'Ms' : 'T');
+            }
+          } else if (pal.style === 'calico') {
+            const p1 = (u - 0.28) ** 2 / 0.045 + (v - 0.28) ** 2 / 0.09;
+            const p2 = (u - 0.72) ** 2 / 0.045 + (v - 0.34) ** 2 / 0.09;
+            if (p1 < 1.0) pSet(g, x, y, p1 > 0.75 && ((x + y) & 1) ? cur : 'T');
+            else if (p2 < 1.0) pSet(g, x, y, p2 > 0.75 && ((x + y) & 1) ? cur : 'T2');
+          } else if (pal.style === 'ragdoll') {
+            if (v < 0.50 && u > 0.16 && u < 0.84) {
+              const d = ((u - 0.5) / 0.34) ** 2 + (v / 0.50) ** 2;
+              if (d < 0.92 && (d < 0.68 || ((x + y) & 1))) pSet(g, x, y, 'T');
+            }
+          }
         }
-        if (isSide) pRect(g, bx + 2, by + bh - 2, bw - 3, 2, 'W');
-      } else if (pal.style === 'calico') {
-        pRect(g, bx + 1, by, Math.max(3, Math.floor(bw * 0.35)), Math.min(4, bh - 1), 'T');
-        pRect(g, bx + Math.floor(bw * 0.55), by, Math.max(3, Math.floor(bw * 0.32)), Math.min(4, bh - 1), 'T2');
-      } else if (pal.style === 'ragdoll') {
-        pRect(g, bx + 2, by, Math.max(3, bw - 4), Math.min(3, bh - 2), 'T');
       }
+      if (isSide && (pal.style === 'tabby' || pal.style === 'tabby_ruff' || pal.style === 'tuxedo' || pal.style === 'ragdoll')) {
+        pEllipse(g, (bx0 + bx1) * 0.54, by1 - 2, (bx1 - bx0) * 0.36, 4.0, 'W', true);
+      }
+    }
+
+    function drawPixelPaw(g, cx, cy, rx = 3.2, ry = 2.4, col = 'W', sh = 'w') {
+      pShadedEllipse(g, cx, cy, rx, ry, col, sh, sh, col, col);
+      // 섬세한 발가락 구분선 2개!
+      pLine(g, cx - 1, cy, cx - 1, cy + ry - 1, 'O2');
+      pLine(g, cx + 1, cy, cx + 1, cy + ry - 1, 'O2');
     }
 
     function renderPixelCatGrid(breedId, stateOpts = {}) {
       const pal = PIXEL_BREED_PALETTES[breedId] || PIXEL_BREED_PALETTES.ragdoll;
       const {
-        pose = 'sit',    // 'sit' | 'walk' | 'groom' | 'stretch' | 'loaf' | 'doze' | 'crouch' | 'jump' | 'eat' | 'corner'
-        frame = 0,       // pose animation frame (0..3)
-        tailFrame = 0,   // 0..2
+        pose = 'sit',
+        frame = 0,
+        tailFrame = 0,
         eyeMode = 'open',
         mouthOpen = false,
         earTwitch = 0,
@@ -1605,315 +1887,294 @@
         crown = false,
         blush = false,
         dirty = false,
-        breath = 0       // 0 or 1
+        breath = 0
       } = stateOpts;
 
-      const g = createPixelGrid(32, 32);
+      const g = createPixelGrid(PIXEL_GRID_SIZE, PIXEL_GRID_SIZE);
+      const whiskers = [];
 
       if (pose === 'sit' || pose === 'groom') {
-        // --- 정면 단정히 앉기 / 그루밍 ---
-        // 1. 꼬리 (오른쪽으로 우아하게 감아 올라오는 3프레임 흔들림)
+        // 1. 우아하게 흔들리는 복실한 S곡선 꼬리 (3프레임)
         const tf = tailFrame % 3;
-        if (tf === 0) {
-          pRect(g, 21, 26, 4, 2, 't');
-          pRect(g, 24, 24, 3, 2, 't');
-          pRect(g, 25, 20, 2, 4, 't');
-          pSet(g, 24, 19, 't');
-        } else if (tf === 1) {
-          pRect(g, 21, 26, 4, 2, 't');
-          pRect(g, 24, 24, 3, 2, 't');
-          pRect(g, 26, 20, 2, 4, 't');
-          pSet(g, 27, 19, 't');
-        } else {
-          pRect(g, 21, 26, 4, 2, 't');
-          pRect(g, 23, 24, 3, 2, 't');
-          pRect(g, 24, 20, 2, 4, 't');
-          pSet(g, 23, 19, 't');
-        }
-        if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-          pSet(g, 25, 22, 'M'); pSet(g, 25, 25, 'M');
-        } else if (pal.style === 'calico') {
-          pRect(g, 24, 21, 2, 2, 'T');
-        }
+        const tailPts = tf === 0
+          ? [[51, 69], [60, 67], [67, 58], [67, 48], [63, 42]]
+          : (tf === 1
+            ? [[51, 69], [61, 67], [69, 59], [70, 49], [67, 43]]
+            : [[51, 69], [59, 67], [65, 58], [64, 48], [60, 42]]);
+        pCurveTail(g, tailPts, 4.4, 3.0, pal);
 
-        // 2. 몸통 (엉덩이 + 가슴 갈기 + 단정한 앞다리)
-        pRect(g, 11, 17, 10, 11, 'B');
-        pRect(g, 10, 21, 12, 7, 'B');
-        pRect(g, 10, 26, 12, 2, 'S');
-        // 품종 몸통 무늬
-        if (pal.style === 'calico') {
-          pRect(g, 10, 21, 3, 4, 'T');
-          pRect(g, 19, 20, 3, 5, 'T2');
-        } else if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-          pSet(g, 11, 22, 'T'); pSet(g, 11, 24, 'T');
-          pSet(g, 20, 22, 'T'); pSet(g, 20, 24, 'T');
-        }
-        // 포근한 흰 가슴털(Chest bib)
-        pRect(g, 13, 17, 6, 4, 'W');
-        pRect(g, 14, 21, 4, 2, 'W');
-        if (breath) pRect(g, 14, 18, 4, 1, 'H');
-
-        // 앞다리 & 단정한 앞발 (내부 도트 선으로 입체감!)
-        pRect(g, 12, 22, 3, 6, 'B');
-        pRect(g, 17, 22, 3, 6, 'B');
-        pRect(g, 12, 27, 3, 3, 'W'); // 왼앞발 양말
-        pRect(g, 17, 27, 3, 3, 'W'); // 오른앞발 양말
-        pRect(g, 15, 24, 2, 5, 'S'); // 앞다리 사이 음영
-        pSet(g, 15, 28, 'O'); pSet(g, 16, 28, 'O');
-        pSet(g, 12, 29, 'w'); pSet(g, 19, 29, 'w');
+        // 2. 균형 잡힌 앉은 몸통 (엉덩이 + 어깨 + 포근한 흰 가슴 갈기!)
+        pShadedEllipse(g, 40, 61, 14.5, 13.5, 'B', 'S', 'S2', 'H', 'H2');
+        pShadedEllipse(g, 40, 47, 10.8, 9.8, 'B', 'S', 'S2', 'H', 'H2');
+        applyFineBodyMarkings(g, pal, 25, 42, 55, 72, false);
 
         // 뒷발 끝 살짝 보임
-        pRect(g, 10, 28, 2, 2, 'W');
-        pRect(g, 20, 28, 2, 2, 'W');
+        drawPixelPaw(g, 28, 73, 3.4, 2.3, 'W', 'w');
+        drawPixelPaw(g, 52, 73, 3.4, 2.3, 'W', 'w');
 
-        // 3. 머리
+        // 풍성한 흰 가슴 털(Chest Bib) — 호흡에 따라 1px 부드럽게 들썩
+        pShadedEllipse(g, 40, 46 - breath, 7.6, 8.2, 'W', 'w', 'w2', 'W', 'W');
+        pTriangle(g, 35, 50, 40, 58, 45, 50, 'W');
+
+        // 날씬하고 단정한 앞다리 2개 + 흰 양말 발 + 발가락 디테일
+        pCapsule(g, 35, 51, 34, 71, 3.4, 2.8, 'B', 'S', 'H', 'S2');
+        pCapsule(g, 45, 51, 46, 71, 3.4, 2.8, 'B', 'S', 'H', 'S2');
+        // 앞다리 안쪽 입체 경계선
+        pLine(g, 38, 57, 38, 72, 'O2');
+        pLine(g, 42, 57, 42, 72, 'O2');
+        drawPixelPaw(g, 34, 73, 3.5, 2.4, 'W', 'w');
+        drawPixelPaw(g, 46, 73, 3.5, 2.4, 'W', 'w');
+
+        // 3. 정밀 정면 머리
         const isGroom = pose === 'groom';
-        drawPixelFrontHead(g, pal, 10, 8 + (isGroom && (frame % 2 === 1) ? 1 : 0), {
+        const headY = 29 + (isGroom && (frame % 2 === 1) ? 1 : 0);
+        drawFineFrontHead(g, pal, 40, headY, {
           eyeMode: isGroom ? 'happy' : eyeMode,
           mouthOpen: isGroom ? false : mouthOpen,
           earTwitch,
           earFlat,
           crown,
-          blush: blush || isGroom
+          blush: blush || isGroom,
+          whiskerOut: whiskers
         });
 
-        // 그루밍 앞발 들어 올려 핥기!
+        // 그루밍 앞발 들어 올려 핥기 + 귀여운 핑크 혀 + 발바닥 젤리!
         if (isGroom) {
-          const liftY = (frame % 2 === 0) ? 15 : 16;
-          pRect(g, 11, liftY, 3, 4, 'B');
-          pRect(g, 11, liftY, 3, 2, 'W');
-          pSet(g, 13, liftY + 1, 'O');
-          // 귀여운 핑크 혀 날름!
+          const liftY = (frame % 2 === 0) ? 41 : 43;
+          pCapsule(g, 31, 56, 33, liftY, 3.2, 3.0, 'B', 'S', 'H', 'S2');
+          pShadedEllipse(g, 34, liftY - 1, 3.4, 2.8, 'W', 'w', 'w2', 'W', 'W');
+          pSet(g, 34, liftY - 1, 'P'); pSet(g, 35, liftY, 'P'); // 핑크 젤리!
           if (frame % 2 === 0) {
-            pRect(g, 14, 15, 2, 2, 'P');
+            pEllipse(g, 38, headY + 7, 2.2, 1.8, 'P');
+            pSet(g, 37, headY + 8, 'P2');
           }
         }
       } else if (pose === 'walk') {
-        // --- 측면 4프레임 자연스러운 걷기 (오른쪽 향함, 왼쪽 이동 시 수평 반전) ---
+        // --- 측면 4프레임 유연한 집고양이 보행 (오른쪽 향함, 왼쪽 이동 시 반전) ---
         const f = frame % 4;
-        const bob = (f === 1 || f === 3) ? -1 : 0;
+        const bob = (f === 1 || f === 3) ? -2 : 0;
+        const tWave = [0, -3, 0, 3][f];
 
-        // S곡선 꼬리 (좌측 뒤로 우아하게 들림 + 흔들림)
-        const tOff = (f === 0 || f === 2) ? 0 : (f === 1 ? -1 : 1);
-        pRect(g, 6, 17 + bob, 3, 2, 't');
-        pRect(g, 4, 15 + bob, 3, 2, 't');
-        pRect(g, 3, 12 + bob + tOff, 2, 3, 't');
-        pSet(g, 4, 11 + bob + tOff, 't');
-        if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-          pSet(g, 4, 14 + bob, 'M'); pSet(g, 6, 17 + bob, 'M');
-        } else if (pal.style === 'calico') {
-          pRect(g, 4, 14 + bob, 2, 2, 'T');
+        // S곡선 꼬리 (뒤로 우아하게 흐르다 끝만 올라감)
+        pCurveTail(g, [
+          [22, 46 + bob], [14, 42 + bob], [9, 34 + bob + tWave * 0.4], [11, 24 + bob + tWave * 0.7], [15, 19 + bob + tWave]
+        ], 4.2, 2.8, pal);
+
+        // 먼쪽 다리 2개 (어두운 음영 S/S2로 깊이감!)
+        const gait = [
+          // [backFarFootX, backNearFootX, frontFarFootX, frontNearFootX, liftBF, liftBN, liftFF, liftFN]
+          [32, 19, 44, 57, 0, 2, 2, 0],
+          [26, 25, 49, 51, 3, 0, 0, 3],
+          [19, 32, 57, 44, 2, 0, 0, 2],
+          [25, 26, 51, 49, 0, 3, 3, 0]
+        ][f];
+        const [bfX, bnX, ffX, fnX, lBF, lBN, lFF, lFN] = gait;
+
+        // 먼쪽 뒷다리(Z자) & 먼쪽 앞다리
+        pCapsule(g, 25, 52 + bob, (25 + bfX) * 0.5 - 2, 62 + bob, 3.6, 2.6, 'S', 'S2', 'S', 'S2');
+        pCapsule(g, (25 + bfX) * 0.5 - 2, 62 + bob, bfX, 72 - lBF, 2.6, 2.2, 'S', 'S2', 'S', 'S2');
+        drawPixelPaw(g, bfX + 1, 73 - lBF, 2.8, 2.0, 'w', 'w2');
+
+        pCapsule(g, 49, 51 + bob, ffX, 72 - lFF, 3.2, 2.2, 'S', 'S2', 'S', 'S2');
+        drawPixelPaw(g, ffX + 1, 73 - lFF, 2.8, 2.0, 'w', 'w2');
+
+        // 날렵한 측면 몸통 & 깊은 흉곽
+        pCapsule(g, 24, 48 + bob, 50, 46 + bob, 10.2, 9.6, 'B', 'S', 'H', 'S2');
+        pShadedEllipse(g, 52, 46 + bob, 7.6, 8.2, 'B', 'S', 'S2', 'H', 'H2');
+        applyFineBodyMarkings(g, pal, 15, 37 + bob, 58, 57 + bob, true);
+        if (pal.fluffy || pal.style === 'tuxedo') {
+          pShadedEllipse(g, 55, 48 + bob, 5.2, 5.5, 'W', 'w', 'w2', 'W', 'W');
         }
 
-        // 날렵한 측면 몸통
-        pRect(g, 8, 16 + bob, 14, 7, 'B');
-        pRect(g, 9, 15 + bob, 12, 1, 'H');
-        pRect(g, 9, 22 + bob, 12, 1, 'S');
-        applyBodyBreedMarkings(g, pal, 8, 16 + bob, 14, 7, true);
-        if (pal.style === 'tuxedo' || pal.style === 'ragdoll' || pal.style === 'tabby_ruff') {
-          pRect(g, 18, 18 + bob, 4, 4, 'W');
-        }
+        // 가까운쪽 Z자 뒷다리 & 앞다리 (메인 B/H + 흰 양말!)
+        pCapsule(g, 25, 52 + bob, (25 + bnX) * 0.5 - 2, 62 + bob, 4.0, 2.8, 'B', 'S', 'H', 'S2');
+        pCapsule(g, (25 + bnX) * 0.5 - 2, 62 + bob, bnX, 72 - lBN, 2.8, 2.4, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, bnX + 1, 73 - lBN, 3.0, 2.2, 'W', 'w');
 
-        // 4박자 보행 다리 (앞/뒤 교차 스텝!)
-        const legSets = [
-          // [backFarX, backNearX, frontFarX, frontNearX]
-          [11, 8, 17, 20],
-          [10, 9, 18, 19],
-          [8, 11, 20, 17],
-          [9, 10, 19, 18]
-        ];
-        const [bf, bn, ff, fn] = legSets[f];
-        // 먼쪽 다리(음영 S)
-        pRect(g, bf, 23 + bob, 2, 5, 'S'); pRect(g, bf, 28, 2, 2, 'w');
-        pRect(g, ff, 23 + bob, 2, 5, 'S'); pRect(g, ff, 28, 2, 2, 'w');
-        // 가까운쪽 다리(메인 B + 흰 양말 W)
-        pRect(g, bn, 23 + bob, 2, 5, 'B'); pRect(g, bn, 28, 2, 2, 'W');
-        pRect(g, fn, 23 + bob, 2, 5, 'B'); pRect(g, fn, 28, 2, 2, 'W');
+        pCapsule(g, 49, 51 + bob, fnX, 72 - lFN, 3.5, 2.4, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, fnX + 1, 73 - lFN, 3.0, 2.2, 'W', 'w');
 
         // 측면 머리
-        drawPixelSideHead(g, pal, 18, 9 + bob, { eyeMode, mouthOpen, earTwitch, crown, blush });
+        drawFineSideHead(g, pal, 57, 32 + bob, { eyeMode, mouthOpen, earTwitch, crown, blush, whiskerOut: whiskers });
       } else if (pose === 'stretch') {
-        // --- 시원한 고양이 기지개 (앞발 쭉 뻗고 엉덩이 번쩍!) ---
-        // 수직으로 쭉 선 꼬리
-        const tSw = (tailFrame % 2 === 0) ? 0 : 1;
-        pRect(g, 6, 13, 2, 5, 't');
-        pRect(g, 5 + tSw, 8, 2, 5, 't');
-        pSet(g, 6 + tSw, 7, 't');
+        // --- 우아한 고양이 요가 기지개 (앞발 쭉 뻗고 엉덩이 높게!) ---
+        const tSw = (tailFrame % 2 === 0) ? -2 : 2;
+        pCurveTail(g, [
+          [20, 40], [16, 31], [14 + tSw * 0.5, 21], [17 + tSw, 12]
+        ], 4.0, 2.6, pal);
 
-        // 높게 들린 엉덩이 -> 낮게 내려간 앞가슴 (대각선 스트레칭!)
-        pRect(g, 7, 15, 7, 7, 'B');
-        pRect(g, 8, 14, 5, 1, 'H');
-        pRect(g, 13, 18, 5, 6, 'B');
-        pRect(g, 16, 21, 5, 5, 'B');
-        applyBodyBreedMarkings(g, pal, 7, 15, 10, 7, true);
-        if (pal.style === 'tuxedo' || pal.style === 'ragdoll' || pal.style === 'tabby_ruff') {
-          pRect(g, 17, 23, 4, 3, 'W');
-        }
+        // 먼쪽 뒷다리
+        pCapsule(g, 25, 48, 27, 72, 3.4, 2.3, 'S', 'S2', 'S', 'S2');
+        drawPixelPaw(g, 28, 73, 2.8, 2.0, 'w', 'w2');
 
-        // 곧게 선 뒷다리
-        pRect(g, 8, 22, 2, 6, 'B'); pRect(g, 8, 28, 2, 2, 'W');
-        pRect(g, 11, 22, 2, 6, 'S'); pRect(g, 11, 28, 2, 2, 'w');
+        // 높은 엉덩이 -> 우아하게 휘어진 등 -> 낮은 앞가슴
+        pShadedEllipse(g, 24, 44, 10.5, 9.5, 'B', 'S', 'S2', 'H', 'H2');
+        pCapsule(g, 26, 46, 44, 58, 9.5, 8.2, 'B', 'S', 'H', 'S2');
+        pShadedEllipse(g, 46, 60, 8.5, 7.5, 'B', 'S', 'S2', 'H', 'H2');
+        applyFineBodyMarkings(g, pal, 14, 35, 53, 66, true);
 
-        // 앞으로 쭉 뻗은 앞다리 & 발
-        pRect(g, 20, 26, 8, 2, 'B');
-        pRect(g, 26, 27, 4, 3, 'W');
+        // 가까운 뒷다리
+        pCapsule(g, 21, 49, 20, 72, 3.8, 2.5, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 21, 73, 3.1, 2.2, 'W', 'w');
 
-        // 낮게 엎드린 머리 (행복 반눈 / 하품!)
-        drawPixelSideHead(g, pal, 17, 18, {
+        // 앞으로 쭉 뻗은 앞다리 2개 + 쫙 핀 앞발!
+        pCapsule(g, 48, 65, 68, 72, 3.4, 2.4, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 70, 73, 3.6, 2.2, 'W', 'w');
+
+        // 낮게 엎드린 머리 (행복 반눈 + 가끔 귀여운 하품!)
+        drawFineSideHead(g, pal, 51, 52, {
           eyeMode: 'happy',
           mouthOpen: mouthOpen || (frame % 2 === 1),
           earTwitch,
           crown,
-          blush: true
+          blush: true,
+          whiskerOut: whiskers
         });
       } else if (pose === 'loaf') {
-        // --- 포근한 식빵 굽기 (앞발 쏙 넣고 동그랗게!) ---
-        // 왼쪽에 포근히 감긴 꼬리 끝 살랑
-        const tf = tailFrame % 2;
-        pRect(g, 5, 25, 3, 4, 't');
-        pRect(g, 4, 22 + tf, 2, 3, 't');
+        // --- 포근한 식빵 굽기 (앞발 쏙 넣고 동그란 실루엣!) ---
+        const tf = (tailFrame % 2) * 2;
+        pCurveTail(g, [
+          [20, 69], [13, 65], [12, 57 + tf], [16, 53 + tf]
+        ], 4.2, 2.8, pal);
 
-        // 둥근 식빵 몸통
-        pRect(g, 7, 19, 17, 10, 'B');
-        pRect(g, 8, 18, 14, 1, 'H');
-        pRect(g, 8, 28, 16, 2, 'S');
-        applyBodyBreedMarkings(g, pal, 7, 19, 13, 8, false);
+        // 둥글고 폭신한 식빵 몸통
+        pShadedEllipse(g, 38, 59, 21.5, 14.5, 'B', 'S', 'S2', 'H', 'H2');
+        applyFineBodyMarkings(g, pal, 17, 45, 59, 73, false);
 
-        // 포근한 흰 가슴 & 쏙 넣은 앞발
-        pRect(g, 14, 21, 7, 5, 'W');
-        pRect(g, 13, 27, 4, 3, 'W');
-        pRect(g, 18, 27, 4, 3, 'W');
-        pSet(g, 17, 28, 'O'); pSet(g, 17, 29, 'O');
+        // 포근한 흰 가슴 + 쏙 접어 넣은 앞발
+        pShadedEllipse(g, 46, 61, 9.5, 8.5, 'W', 'w', 'w2', 'W', 'W');
+        drawPixelPaw(g, 41, 73, 4.2, 2.4, 'W', 'w');
+        drawPixelPaw(g, 51, 73, 4.2, 2.4, 'W', 'w');
+        pLine(g, 46, 70, 46, 75, 'O2');
 
-        // 머리 (살짝 내려앉은 편안한 자세)
-        drawPixelFrontHead(g, pal, 12, 12 + breath, {
+        drawFineFrontHead(g, pal, 46, 40 + breath, {
           eyeMode: eyeMode === 'open' ? 'half' : eyeMode,
           mouthOpen,
           earTwitch,
           earFlat,
           crown,
-          blush
+          blush,
+          whiskerOut: whiskers
         });
       } else if (pose === 'doze') {
-        // --- 쿨쿨 둥글게 말고 자기 (느린 호흡 2프레임) ---
-        const bUp = breath ? 1 : 0;
-        // 둥글게 만 등판
-        pRect(g, 7, 20 - bUp, 17, 9 + bUp, 'B');
-        pRect(g, 9, 19 - bUp, 12, 1, 'H');
-        pRect(g, 8, 28, 16, 2, 'S');
-        applyBodyBreedMarkings(g, pal, 7, 20 - bUp, 12, 7, false);
+        // --- 쿨쿨 둥글게 말고 잠자기 (느린 호흡 1px 팽창) ---
+        pShadedEllipse(g, 38, 60 - breath * 0.5, 21.5, 13.8 + breath * 0.8, 'B', 'S', 'S2', 'H', 'H2');
+        applyFineBodyMarkings(g, pal, 17, 46, 58, 72, false);
 
-        // 꼬리를 얼굴 앞으로 포근히 감음!
-        pRect(g, 9, 27, 12, 3, 't');
-        pRect(g, 7, 25, 3, 4, 't');
-        if (pal.style === 'tabby' || pal.style === 'tabby_ruff') {
-          pSet(g, 12, 28, 'M'); pSet(g, 16, 28, 'M');
-        }
+        // 얼굴 앞으로 꼬리를 동그랗게 말아 감음!
+        pCurveTail(g, [
+          [19, 68], [26, 73], [38, 74], [50, 72], [56, 69]
+        ], 4.2, 3.0, pal);
 
-        // 앞발 위에 기대어 눈 감은 머리
-        drawPixelFrontHead(g, pal, 13, 17, {
+        // 포근하게 턱을 괴고 눈 감은 머리
+        drawFineFrontHead(g, pal, 46, 50, {
           eyeMode: 'closed',
           mouthOpen: false,
           earTwitch: 0,
           earFlat: false,
           crown,
-          blush: true
+          blush: true,
+          whiskerOut: whiskers
         });
       } else if (pose === 'crouch') {
         // --- 캣타워 점프 / 장난감 사냥 웅크림 ---
-        const wOff = (frame % 2 === 0) ? 0 : 1;
-        // 뒤로 낮게 흔들리는 꼬리
-        pRect(g, 3, 21 + wOff, 5, 2, 't');
-        pSet(g, 2, 20 + wOff, 't');
+        const wOff = (frame % 2 === 0) ? -2 : 2;
+        pCurveTail(g, [[22, 58], [13, 60 + wOff], [7, 56 + wOff]], 3.8, 2.5, pal);
 
-        // 낮게 웅크린 몸통
-        pRect(g, 8, 19, 14, 7, 'B');
-        pRect(g, 9, 18, 11, 1, 'H');
-        applyBodyBreedMarkings(g, pal, 8, 19, 13, 6, true);
+        pCapsule(g, 24, 57, 48, 59, 10.2, 9.2, 'B', 'S', 'H', 'S2');
+        applyFineBodyMarkings(g, pal, 15, 47, 56, 67, true);
 
-        // 접힌 다리 & 바닥 밀착 발
-        pRect(g, 9, 26, 4, 4, 'B'); pRect(g, 10, 28, 3, 2, 'W');
-        pRect(g, 18, 26, 4, 4, 'B'); pRect(g, 19, 28, 4, 2, 'W');
+        // 용수철처럼 접힌 뒷다리 & 웅크린 앞발
+        pShadedEllipse(g, 26, 67, 6.2, 5.2, 'B', 'S', 'S2', 'H', 'H');
+        drawPixelPaw(g, 30, 73, 3.6, 2.2, 'W', 'w');
+        pCapsule(g, 48, 63, 54, 72, 3.4, 2.6, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 56, 73, 3.6, 2.2, 'W', 'w');
 
-        drawPixelSideHead(g, pal, 18, 15, {
+        drawFineSideHead(g, pal, 54, 48, {
           eyeMode: 'wide',
           mouthOpen,
           earTwitch,
           crown,
-          blush: false
+          blush: false,
+          whiskerOut: whiskers
         });
       } else if (pose === 'jump') {
-        // --- 공중 포물선 도약 (팔다리 쭉 뻗고 날아오르는 도트!) ---
-        // 뒤로 뻗은 꼬리
-        pRect(g, 2, 20, 5, 2, 't');
-        pRect(g, 5, 18, 4, 2, 't');
-        // 대각선 날씬한 몸통
-        pRect(g, 8, 15, 13, 6, 'B');
-        pRect(g, 10, 14, 10, 1, 'H');
-        applyBodyBreedMarkings(g, pal, 8, 15, 12, 5, true);
+        // --- 공중 포물선 도약 (우아하게 뻗은 사지 + 펄럭이는 꼬리!) ---
+        pCurveTail(g, [[22, 48], [13, 53], [6, 51]], 3.8, 2.5, pal);
         // 뒤로 차는 뒷다리
-        pRect(g, 5, 20, 5, 3, 'B'); pRect(g, 4, 22, 3, 2, 'W');
-        // 앞으로 뻗는 앞다리
-        pRect(g, 21, 18, 6, 3, 'B'); pRect(g, 26, 19, 3, 2, 'W');
-        // 앞을 응시하는 머리
-        drawPixelSideHead(g, pal, 19, 9, {
+        pCapsule(g, 23, 49, 10, 58, 4.2, 2.6, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 9, 59, 3.0, 2.2, 'W', 'w');
+        // 대각선 탄력 있는 몸통
+        pCapsule(g, 24, 46, 52, 38, 9.4, 8.6, 'B', 'S', 'H', 'S2');
+        applyFineBodyMarkings(g, pal, 16, 32, 58, 52, true);
+        // 앞으로 쭉 뻗는 앞다리
+        pCapsule(g, 53, 42, 68, 49, 3.4, 2.4, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 70, 50, 3.2, 2.2, 'W', 'w');
+
+        drawFineSideHead(g, pal, 56, 27, {
           eyeMode: 'wide',
           mouthOpen: true,
           earTwitch: 0,
           crown,
-          blush: false
+          blush: false,
+          whiskerOut: whiskers
         });
       } else if (pose === 'eat') {
-        // --- 밥그릇에서 냠냠 식사 (측면 고개 숙임 2프레임) ---
+        // --- 밥그릇에서 냠냠 식사 (2프레임 씹기) ---
         const chomp = (frame % 2 === 1);
-        pRect(g, 4, 15, 2, 5, 't'); pRect(g, 5, 19, 3, 2, 't');
-        pRect(g, 7, 17, 13, 7, 'B');
-        pRect(g, 8, 16, 11, 1, 'H');
-        applyBodyBreedMarkings(g, pal, 7, 17, 12, 6, true);
-        pRect(g, 8, 24, 3, 4, 'B'); pRect(g, 8, 28, 3, 2, 'W');
-        pRect(g, 17, 24, 3, 4, 'B'); pRect(g, 17, 28, 3, 2, 'W');
-        drawPixelSideHead(g, pal, 19, chomp ? 18 : 17, {
+        pCurveTail(g, [[20, 48], [13, 42], [11, 32]], 3.8, 2.6, pal);
+        pCapsule(g, 24, 51, 47, 54, 10.0, 9.0, 'B', 'S', 'H', 'S2');
+        applyFineBodyMarkings(g, pal, 15, 42, 55, 62, true);
+        pCapsule(g, 24, 58, 24, 72, 3.6, 2.5, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 25, 73, 3.2, 2.2, 'W', 'w');
+        pCapsule(g, 46, 59, 48, 72, 3.4, 2.4, 'B', 'S', 'H', 'S2');
+        drawPixelPaw(g, 49, 73, 3.2, 2.2, 'W', 'w');
+
+        drawFineSideHead(g, pal, 55, chomp ? 55 : 53, {
           eyeMode: 'happy',
           mouthOpen: chomp,
           earTwitch: 0,
           crown,
-          blush: true
+          blush: true,
+          whiskerOut: whiskers
         });
       } else if (pose === 'corner') {
         // --- 방구석 삐짐 뒷모습 (벽 보고 꼬리 탁탁!) ---
-        const flick = (tailFrame % 2 === 0) ? -1 : 1;
-        // 꼬리 탁탁 흔들기
-        pRect(g, 15 + flick, 26, 3, 2, 't');
-        pRect(g, 17 + flick * 3, 24, 3, 2, 't');
-        pRect(g, 19 + flick * 4, 21, 2, 3, 't');
+        const flick = (tailFrame % 2 === 0) ? -9 : 9;
+        pCurveTail(g, [[40, 68], [40 + flick, 64], [40 + flick * 1.7, 56], [40 + flick * 1.9, 48]], 4.2, 2.8, pal);
 
-        // 둥근 등판 뒷모습
-        pRect(g, 10, 17, 12, 12, 'B');
-        pRect(g, 11, 27, 10, 3, 'S');
-        applyBodyBreedMarkings(g, pal, 10, 18, 12, 9, false);
+        pShadedEllipse(g, 40, 59, 14.5, 14.5, 'B', 'S', 'S2', 'H', 'H2');
+        applyFineBodyMarkings(g, pal, 26, 45, 54, 72, false);
 
-        // 뒷통수 & 젖힌 귀
-        pRect(g, 10, 9, 12, 8, 'B');
-        if (pal.style === 'ragdoll') pRect(g, 10, 9, 12, 4, 'M');
+        // 뒷통수 & 뒤에서 본 양귀
+        pTriangle(g, 27, 25, 28, 12, 36, 21, 'E');
+        pTriangle(g, 53, 25, 52, 12, 44, 21, 'E2');
+        pShadedEllipse(g, 40, 31, 13.0, 10.5, 'B', 'S', 'S2', 'H', 'H2');
+        if (pal.style === 'ragdoll') pEllipse(g, 40, 26, 12.2, 6.2, 'M', true);
         if (pal.style === 'calico') {
-          pRect(g, 10, 9, 5, 5, 'M');
-          pRect(g, 17, 9, 5, 5, 'M2');
+          pEllipse(g, 33, 28, 7.0, 6.5, 'M', true);
+          pEllipse(g, 47, 29, 7.0, 6.5, 'M2', true);
         }
-        pRect(g, 9, 6, 3, 3, 'E');
-        pRect(g, 20, 6, 3, 3, 'E2');
         if (crown) {
-          pRect(g, 13, 6, 6, 2, 'G');
-          pSet(g, 15, 7, 'R');
+          pRect(g, 34, 17, 13, 3, 'G');
+          pRect(g, 39, 17, 3, 2, 'R');
         }
       }
 
       // 꼬질꼬질 먼지 도트 (청결도 < 60)
       if (dirty) {
-        pSet(g, 12, 19, 'D'); pSet(g, 18, 22, 'D'); pSet(g, 15, 25, 'D');
+        pRect(g, 31, 50, 2, 2, 'D'); pRect(g, 47, 56, 2, 2, 'D'); pRect(g, 38, 64, 2, 2, 'D');
       }
 
-      // 최종 4방향 1px 깔끔한 도트 외곽선 자동 추가!
-      pOutline(g);
+      // 1. 고급 1px 셀렉티브 외곽선(Sel-Out) 적용!
+      pSelOutline(g);
+
+      // 2. 외곽선 패스 후 1px 초미세 수염(Wh) 그리기 (두껍게 뭉개지지 않고 가늘고 우아하게!)
+      for (let i = 0; i < whiskers.length; i++) {
+        const [x0, y0, x1, y1] = whiskers[i];
+        pLine(g, x0, y0, x1, y1, 'Wh');
+      }
+
       return { grid: g, pal };
     }
 
@@ -1936,7 +2197,7 @@
       if (_pixelCatTexCache[key]) return _pixelCatTexCache[key];
 
       const { grid, pal } = renderPixelCatGrid(breedId, stateOpts);
-      const w = 32, h = 32;
+      const w = PIXEL_GRID_SIZE, h = PIXEL_GRID_SIZE;
       const data = new Uint8Array(w * h * 4);
       const rgbaCache = {};
       for (const k in pal) {
@@ -1972,24 +2233,28 @@
       return tex;
     }
 
-    // 입양 모달용 100% 동일 도트 그림체 고양이 초상화 SVG (모든 8품종)
+    // 입양 모달용 100% 동일 80x80 고정밀 도트 고양이 초상화 (선명한 42x42 크롭 PNG!)
     function buildMiniBreedSVG(breedId) {
+      if (_pixelPortraitCache[breedId]) return _pixelPortraitCache[breedId];
       const { grid, pal } = renderPixelCatGrid(breedId, { pose: 'sit', eyeMode: 'open', tailFrame: 0 });
-      const x0 = 8, y0 = 2, size = 16;
-      let rects = '';
+      const x0 = 19, y0 = 6, size = 42;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
       for (let y = 0; y < size; y++) {
         const row = grid[y0 + y];
-        let x = 0;
-        while (x < size) {
+        for (let x = 0; x < size; x++) {
           const ch = row[x0 + x];
-          if (ch === '.' || !pal[ch]) { x++; continue; }
-          let run = 1;
-          while (x + run < size && row[x0 + x + run] === ch) run++;
-          rects += `<rect x="${x}" y="${y}" width="${run}" height="1" fill="${pal[ch]}"/>`;
-          x += run;
+          if (ch === '.' || !pal[ch]) continue;
+          ctx.fillStyle = pal[ch];
+          ctx.fillRect(x, y, 1, 1);
         }
       }
-      return `<svg viewBox="0 0 ${size} ${size}" width="100%" height="100%" shape-rendering="crispEdges" style="image-rendering:pixelated;">${rects}</svg>`;
+      const dataUrl = c.toDataURL('image/png');
+      const html = `<img src="${dataUrl}" alt="${breedId}" style="width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;" />`;
+      _pixelPortraitCache[breedId] = html;
+      return html;
     }
 
     /* =========================================================
@@ -4156,10 +4421,10 @@
         depthPacking: THREE.RGBADepthPacking
       });
 
-      const spriteSize = 1.18;
+      const spriteSize = 1.24;
       const spriteGeo = new THREE.PlaneGeometry(spriteSize, spriteSize);
       const spriteMesh = new THREE.Mesh(spriteGeo, spriteMat);
-      spriteMesh.position.set(0, 0.545, 0);
+      spriteMesh.position.set(0, 0.568, 0);
       spriteMesh.castShadow = true;
       spriteMesh.receiveShadow = false;
       spriteMesh.customDepthMaterial = depthMat;
@@ -4567,25 +4832,31 @@
       // 3D 졸기 Zzz 스프라이트
       function makeZzzSprite(txt, color) {
         const zPattern = [
-          '.........',
-          '.OOOOOOO.',
-          '.OZZZZZO.',
-          '.OOOOOZO.',
-          '....OZO..',
-          '...OZO...',
-          '..OZO....',
-          '.OZZZZZO.',
-          '.OOOOOOO.'
+          '..............',
+          '..OOOOOOOOOO..',
+          '.OLLLLLLLLLLO.',
+          '.OZZZZZZZZZZO.',
+          '.OOOOOOOOOZZO.',
+          '........OZZO..',
+          '.......OZZO...',
+          '......OZZO....',
+          '.....OZZO.....',
+          '....OZZO......',
+          '...OZZOOOOOO..',
+          '..OZZZZZZZZZO.',
+          '..OZZZZZZZZZO.',
+          '...OOOOOOOOO..'
         ];
-        const w = 9, h = 9;
+        const w = 14, h = 14;
         const data = new Uint8Array(w * h * 4);
         const colRgba = hexToRgba(color);
+        const hiRgba = [255, 255, 255, 255];
         const outRgba = [44, 34, 48, 255];
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const ch = zPattern[y][x];
             if (ch === '.') continue;
-            const rgba = ch === 'Z' ? colRgba : outRgba;
+            const rgba = ch === 'Z' ? colRgba : (ch === 'L' ? hiRgba : outRgba);
             const idx = (y * w + x) * 4;
             data[idx] = rgba[0]; data[idx + 1] = rgba[1]; data[idx + 2] = rgba[2]; data[idx + 3] = 255;
           }
@@ -4598,7 +4869,7 @@
         tex.encoding = THREE.sRGBEncoding;
         tex.needsUpdate = true;
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, toneMapped: false }));
-        sp.scale.set(0.22, 0.22, 1);
+        sp.scale.set(0.20, 0.20, 1);
         return sp;
       }
       ['z', 'Z', 'Z'].forEach((ch, idx) => {
@@ -5775,7 +6046,7 @@
       const meowHop = isMeowing ? Math.sin(Math.min(1, (now - scene3D.meowStartAt) / Math.max(120, scene3D.meowUntil - scene3D.meowStartAt)) * Math.PI) * 0.045 : 0;
 
       rig.spriteMesh.scale.set(flipX * (1.0 + squash), 1.0 - squash * 0.85, 1.0);
-      rig.spriteMesh.position.y = 0.545 - squash * 0.08 + meowHop;
+      rig.spriteMesh.position.y = 0.568 - squash * 0.08 + meowHop;
       rig.spriteMesh.rotation.z = petBob + (jumpAirAmt > 0 ? (jp.goingUp ? 0.14 : -0.14) * flipX : 0);
 
       // 방 창문 날씨 테마에 맞춘 은은한 도트 톤 조화
