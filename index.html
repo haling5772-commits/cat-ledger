@@ -385,6 +385,139 @@
     }
     .pose-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
+    /* 다묘 · 캣타워 증설 · 방 크기 확장 컨트롤 바 */
+    .room-expand-bar {
+      display: grid;
+      grid-template-columns: 1.05fr 1.12fr 1.12fr;
+      gap: 6px;
+      padding: 8px 10px 9px;
+      background: rgba(14, 16, 25, 0.98);
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .expand-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 5px 7px;
+      min-width: 0;
+    }
+    .expand-pill.can-add {
+      border-color: rgba(155, 246, 211, 0.55);
+      background: rgba(155, 246, 211, 0.08);
+    }
+    .expand-pill-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(255, 229, 153, 0.14);
+      border: 1px solid rgba(255, 229, 153, 0.5);
+      color: var(--pastel-yellow);
+      border-radius: 12px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: var(--font-body);
+      white-space: nowrap;
+      transition: all .15s;
+    }
+    .expand-pill-btn:hover { background: rgba(255, 229, 153, 0.24); }
+    .expand-pill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .expand-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.15;
+    }
+    .expand-title {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .expand-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .step-btns {
+      display: flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .step-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .step-btn.plus {
+      border-color: rgba(155, 246, 211, 0.55);
+      color: var(--pastel-mint);
+      background: rgba(155, 246, 211, 0.14);
+    }
+    .step-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+    /* 우리 집 고양이 멤버 목록 칩 */
+    .cat-roster-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px 4px 5px;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .cat-chip.main-cat {
+      border-color: rgba(255, 229, 153, 0.55);
+      background: rgba(255, 229, 153, 0.10);
+    }
+    .cat-chip-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: rgba(255,255,255,0.06);
+      flex-shrink: 0;
+    }
+    .cat-chip-del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .cat-chip-del:hover { color: var(--danger); }
+
     /* 고양이 상태 스트립 */
     .status-grid {
       display: grid;
@@ -723,9 +856,36 @@
           <button class="pose-btn cam-btn" id="soundToggleBtn" onclick="toggleCatSound()" title="고양이 소리 켜기/끄기">🔊</button>
           <button class="pose-btn cam-btn" id="camViewBtn" onclick="cycleCameraAngle()">🎥 시점</button>
         </div>
+
+        <!-- 다묘 추가 · 캣타워 증설 · 방 크기 확장 컨트롤 바 -->
+        <div class="room-expand-bar">
+          <button class="expand-pill-btn" id="btnOpenAddCat" onclick="openAddCatModal()">
+            <span>🐱+</span><span id="addCatBtnLabel">고양이 추가</span>
+          </button>
+          <div class="expand-pill" id="towerControlPill">
+            <div class="expand-meta">
+              <span class="expand-title">🗼 캣타워</span>
+              <span class="expand-val" id="towerCountLabel">1 / 1개</span>
+            </div>
+            <div class="step-btns">
+              <button class="step-btn" id="btnTowerMinus" onclick="changeTowerCount(-1)" title="캣타워 줄이기">−</button>
+              <button class="step-btn plus" id="btnTowerPlus" onclick="changeTowerCount(1)" title="고양이 수만큼 캣타워 늘리기">+</button>
+            </div>
+          </div>
+          <div class="expand-pill" id="roomSizeControlPill">
+            <div class="expand-meta">
+              <span class="expand-title">🏠 방 크기</span>
+              <span class="expand-val" id="roomLevelLabel">Lv.1 아담</span>
+            </div>
+            <div class="step-btns">
+              <button class="step-btn" id="btnRoomMinus" onclick="changeRoomLevel(-1)" title="방 줄이기">−</button>
+              <button class="step-btn plus" id="btnRoomPlus" onclick="changeRoomLevel(1)" title="방 크기 키우기">+</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- 고양이 성장 및 상태 정보 -->
+      <!-- 고양이 성장 및 상태 정보 + 함께 사는 고양이 멤버 -->
       <div class="card" style="padding:13px 15px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <div>
@@ -737,6 +897,7 @@
         <div class="progress-track" style="height:10px;">
           <div class="progress-fill" id="growthBarFill" style="width:0%;"></div>
         </div>
+        <div class="cat-roster-list" id="catRosterList"></div>
       </div>
 
       <div class="status-grid">
@@ -956,6 +1117,30 @@
     </div>
   </div>
 
+  <!-- 새 고양이 따로 추가 모달 (8종 중 원하는 품종 자유 추가) -->
+  <div class="modal-backdrop" id="addCatModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <h2 style="font-family:var(--font-display); margin:0; color:var(--pastel-yellow);">🐱 원하는 고양이 추가하기</h2>
+        <button class="btn btn-ghost" style="width:auto; padding:4px 10px; font-size:12px;" onclick="closeAddCatModal()">닫기 ✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin:0 0 10px;">
+        방에 함께 살 도트 고양이를 골라주세요. 고양이가 늘어날수록 캣타워도 1개씩 더 놓을 수 있어요!
+      </p>
+
+      <div class="breed-grid" id="addCatBreedGrid"></div>
+
+      <div class="form-row">
+        <label>새 고양이 이름</label>
+        <input type="text" id="addCatName" class="input" placeholder="예: 코코, 보리, 나비" maxlength="10" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px;">
+        <button class="btn btn-ghost" onclick="closeAddCatModal()">취소</button>
+        <button class="btn btn-primary" onclick="confirmAddCat()">방에 추가하기 🐾</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -963,6 +1148,28 @@
        1. 기본 설정 및 마스터 데이터
        ========================================================= */
     const STORAGE_KEY = 'nyang_ledger_v1';
+    const MAX_TOTAL_CATS = 6;
+    const MAX_CAT_TOWERS = 4;
+
+    const ROOM_LEVEL_SPECS = {
+      1: { level: 1, short: 'Lv.1 아담', name: '아담한 방',     halfW: 3.20, wallZ: -2.35, frontZ: 3.05, rugScale: 1.00, doubleWin: false, camZ: 4.98, camY: 1.84, lookY: 1.36, shadowR: 3.8, wideCamZ: 6.28, wideCamY: 2.38 },
+      2: { level: 2, short: 'Lv.2 넓음', name: '넓은 거실',     halfW: 4.25, wallZ: -2.95, frontZ: 3.65, rugScale: 1.24, doubleWin: false, camZ: 6.18, camY: 2.04, lookY: 1.44, shadowR: 4.9, wideCamZ: 7.55, wideCamY: 2.68 },
+      3: { level: 3, short: 'Lv.3 대형', name: '캣타워 하우스', halfW: 5.30, wallZ: -3.50, frontZ: 4.20, rugScale: 1.48, doubleWin: true,  camZ: 7.38, camY: 2.24, lookY: 1.52, shadowR: 6.1, wideCamZ: 8.85, wideCamY: 2.95 },
+      4: { level: 4, short: 'Lv.4 저택', name: '대저택 캣룸',   halfW: 6.45, wallZ: -4.10, frontZ: 4.80, rugScale: 1.72, doubleWin: true,  camZ: 8.65, camY: 2.46, lookY: 1.60, shadowR: 7.4, wideCamZ: 10.2, wideCamY: 3.25 }
+    };
+
+    function getRoomSpec(lvl) {
+      const k = Math.max(1, Math.min(4, Number(lvl || state.roomLevel || 1)));
+      return ROOM_LEVEL_SPECS[k] || ROOM_LEVEL_SPECS[1];
+    }
+
+    function getTotalCatCount() {
+      return 1 + (Array.isArray(state.extraCats) ? state.extraCats.length : 0);
+    }
+
+    function getMaxAllowedTowers() {
+      return Math.max(1, Math.min(MAX_CAT_TOWERS, getTotalCatCount()));
+    }
 
     const CAT_BREEDS = [
       { id: 'ragdoll',   name: '랙돌',       body: '#f4ede4', ear: '#6b5548', stripe: '#856d5e', belly: '#ffffff', eyeColor: '#3d8bfd', nose: '#f2a4b5', sulkyMsg: '안아줘도 소용없어... 충동소비 미워!' },
@@ -1008,9 +1215,9 @@
       { id: 'theme_xmas',   group: 'theme', name: '코지 크리스마스', desc: '연말 감성 딥네이비&레드', price: 25, ico: '🎄' },
 
       // 3D 캣타워 업그레이드
-      { id: 'tower_basic',   group: 'tower', name: '기본 2단 타워',   desc: '아담한 사이잘 2단 타워',  price: 0,  ico: '🪵' },
-      { id: 'tower_wood3',   group: 'tower', name: '3단 원목 캣타워', desc: '숨숨집이 있는 3단 타워',  price: 25, ico: '🏡' },
-      { id: 'tower_hammock', group: 'tower', name: '투명 해먹 캣타워', desc: '유리 투명 볼 해먹 타워', price: 30, ico: '🫧' },
+      { id: 'tower_basic',   group: 'tower', name: '기본 대형 타워',   desc: '포근한 베이지 다단 캣타워', price: 0,  ico: '🪵' },
+      { id: 'tower_wood3',   group: 'tower', name: '원목 대형 캣타워', desc: '따뜻한 우드 다단 캣타워',  price: 25, ico: '🏡' },
+      { id: 'tower_hammock', group: 'tower', name: '투명 해먹 캣타워', desc: '크리스탈 볼 해먹 타워',   price: 30, ico: '🫧' },
       { id: 'tower_space',   group: 'tower', name: '우주선 캣타워',   desc: '발광 캡슐 우주선 타워',   price: 35, ico: '🚀' }
     ];
 
@@ -1041,6 +1248,9 @@
           fedDays: 0
         },
         initialBreedId: null,
+        extraCats: [],    // 사용자가 따로 추가한 고양이들 [{ id, name, breedId }]
+        towerCount: 1,    // 1 ~ Math.min(4, 1 + extraCats.length)
+        roomLevel: 1,     // 1 ~ 4 방 크기 단계
         graduatedCats: [],
         ownedItems: ['win_default', 'toy_feather', 'theme_cozy', 'tower_basic', 'prop_rug', 'prop_plant'],
         equipped: {
@@ -1058,6 +1268,7 @@
     let currentTxType = 'expense';
     let selectedCategory = '식사';
     let selectedBreedForAdopt = 'ragdoll';
+    let selectedBreedForAddCat = 'ragdoll';
     let isGraduatingAdopt = false;
 
     let idlePose = 'sit'; // 'sit' | 'loaf' | 'doze'
@@ -1123,6 +1334,10 @@
         if (!Array.isArray(merged.ownedItems)) merged.ownedItems = getDefaultState().ownedItems;
         if (!merged.ownedItems.includes('prop_rug')) merged.ownedItems.push('prop_rug');
         if (!Array.isArray(merged.equippedProps)) merged.equippedProps = ['prop_rug'];
+        if (!Array.isArray(merged.extraCats)) merged.extraCats = [];
+        const maxT = Math.max(1, Math.min(MAX_CAT_TOWERS, 1 + merged.extraCats.length));
+        merged.towerCount = Math.max(1, Math.min(maxT, Number(merged.towerCount || 1)));
+        merged.roomLevel = Math.max(1, Math.min(4, Number(merged.roomLevel || 1)));
         if (!merged.activeCat.startDate) merged.activeCat.startDate = getTodayStr();
         if (!merged.activeCat.endDate) merged.activeCat.endDate = addDaysStr(merged.activeCat.startDate, Math.max(0, (merged.activeCat.targetDays || 30) - 1));
         if (merged.onboarded && !merged.initialBreedId) {
@@ -2301,10 +2516,13 @@
       },
 
       // 동적 교체 그룹
+      roomGroup: null,
+      roomLevelBuilt: 0,
       skyGroup: null,
       weatherParticles: [],
       sunMotes: [],
       towerGroup: null,
+      towerSlots: [],
       propsMap: {},
       cobwebMeshes: [],
       bowlGroup: null,
@@ -2313,7 +2531,10 @@
       clockMinHand: null,
       curtainL: null,
       curtainR: null,
+      curtainsList: [],
       graduatedCatGroup: null,
+      extraCatGroup: null,
+      extraCatActors: [],
       tapRippleMesh: null,
       tapRippleLife: 0,
 
@@ -4563,10 +4784,241 @@
 
     function getFloorHeightAt(x, z) {
       if (scene3D.propsMap.prop_rug && scene3D.propsMap.prop_rug.visible) {
-        const d = Math.hypot(x + 0.22, z - 0.48);
-        if (d < 1.65) return 0.032;
+        const spec = getRoomSpec();
+        const rugCx = scene3D.rugMesh ? scene3D.rugMesh.position.x : -0.22;
+        const rugCz = scene3D.rugMesh ? scene3D.rugMesh.position.z : 0.48;
+        const d = Math.hypot(x - rugCx, z - rugCz);
+        if (d < 1.66 * spec.rugScale) return 0.032;
       }
       return 0.0;
+    }
+
+    function getRoomWalkBounds() {
+      const spec = getRoomSpec();
+      return {
+        minX: -(spec.halfW - 1.05),
+        maxX: spec.halfW - 1.05,
+        minZ: spec.wallZ + 1.15,
+        maxZ: spec.frontZ - 1.15
+      };
+    }
+
+    /* --- 4단계 방 크기 확장 3D 도트 아키텍처 동적 리빌드 --- */
+    function rebuild3DRoomShell(roomLevel) {
+      const spec = getRoomSpec(roomLevel);
+      const grp = scene3D.roomGroup;
+      if (!grp) return;
+      while (grp.children.length) grp.remove(grp.children[0]);
+      scene3D.curtainsList = [];
+      scene3D.curtainL = null;
+      scene3D.curtainR = null;
+
+      const halfW = spec.halfW;
+      const roomW = halfW * 2;
+      const wallZ = spec.wallZ;
+      const roomD = spec.frontZ - wallZ;
+      const floorCenterZ = (wallZ + spec.frontZ) * 0.5;
+      const wallH = 5.6;
+
+      // 1. 확장형 원목 도트 바닥 (방이 커져도 마루 판자 도트 크기 균일 유지!)
+      const floorW = roomW + 1.4;
+      const floorD = roomD + 2.4;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(floorW, floorD), scene3D.floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, floorCenterZ + 0.4);
+      floor.receiveShadow = true;
+      floor.userData.interactiveType = 'floor';
+      grp.add(floor);
+      scene3D.floorMesh = floor;
+
+      if (scene3D.floorMat && scene3D.floorMat.map) {
+        scene3D.floorMat.map.repeat.set(3.6 * (floorW / 11.0), 3.6 * (floorD / 10.0));
+        scene3D.floorMat.map.needsUpdate = true;
+      }
+
+      // 2. 뒷벽 창문 구간 계산 (Lv.1~2: 단일 큰 창문, Lv.3~4: 웅장한 쌍둥이 파노라마 창문!)
+      const winB = 0.78, winT = 3.25;
+      const windows = spec.doubleWin
+        ? (spec.level === 3
+          ? [{ l: -4.40, r: -1.90 }, { l: -1.15, r: 0.90 }]
+          : [{ l: -5.30, r: -2.60 }, { l: -1.70, r: 0.75 }])
+        : (spec.level === 1
+          ? [{ l: -2.55, r: 0.05 }]
+          : [{ l: -3.45, r: -0.45 }]);
+
+      // 뒷벽 패널 자동 분할 생성 (창문 구멍만 깔끔하게 비워둠)
+      let cursorX = -halfW - 0.35;
+      const rightEdge = halfW + 0.35;
+      windows.forEach(w => {
+        if (w.l > cursorX + 0.02) {
+          const pw = w.l - cursorX;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(pw, wallH, 0.24), scene3D.wallMat);
+          m.position.set(cursorX + pw * 0.5, wallH * 0.5, wallZ);
+          m.receiveShadow = true;
+          grp.add(m);
+        }
+        const ww = w.r - w.l;
+        const wcx = (w.l + w.r) * 0.5;
+        // 창문 아래 벽
+        const botM = new THREE.Mesh(new THREE.BoxGeometry(ww, winB, 0.24), scene3D.wallMat);
+        botM.position.set(wcx, winB * 0.5, wallZ);
+        botM.receiveShadow = true;
+        grp.add(botM);
+        // 창문 위 벽
+        const topH = wallH - winT;
+        const topM = new THREE.Mesh(new THREE.BoxGeometry(ww, topH, 0.24), scene3D.wallMat);
+        topM.position.set(wcx, winT + topH * 0.5, wallZ);
+        topM.receiveShadow = true;
+        grp.add(topM);
+        cursorX = w.r;
+      });
+      if (rightEdge > cursorX + 0.02) {
+        const pw = rightEdge - cursorX;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(pw, wallH, 0.24), scene3D.wallMat);
+        m.position.set(cursorX + pw * 0.5, wallH * 0.5, wallZ);
+        m.receiveShadow = true;
+        grp.add(m);
+      }
+
+      // 3. 왼쪽 벽 & 오른쪽 벽 (큰 방에서도 코지하게 감싸는 실내 벽)
+      const sideDepth = roomD + 3.2;
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, wallH, sideDepth), scene3D.wallMat);
+      leftWall.position.set(-halfW, wallH * 0.5, floorCenterZ + 0.6);
+      leftWall.receiveShadow = true;
+      grp.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, wallH, sideDepth), scene3D.wallMat);
+      rightWall.position.set(halfW, wallH * 0.5, floorCenterZ + 0.6);
+      rightWall.receiveShadow = true;
+      grp.add(rightWall);
+
+      // 4. 걸레받이(몰딩)
+      const trimMat = makePixelRoomMat({ color: 0xf6efe4 });
+      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(roomW + 0.4, 0.16, 0.06), trimMat);
+      backTrim.position.set(0, 0.08, wallZ + 0.14);
+      grp.add(backTrim);
+      const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, sideDepth), trimMat);
+      leftTrim.position.set(-halfW + 0.14, 0.08, floorCenterZ + 0.6);
+      grp.add(leftTrim);
+      const rightTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, sideDepth), trimMat);
+      rightTrim.position.set(halfW - 0.14, 0.08, floorCenterZ + 0.6);
+      grp.add(rightTrim);
+
+      // 5. 각 창문 프레임 · 커튼 · 화분 · 햇살 줄기
+      const frameMat = makePixelRoomMat({ color: 0xd9cbb8 });
+      const rodMat = makePixelRoomMat({ color: 0x876c52 });
+      const potMat = makePixelRoomMat({ color: 0xc97b5d });
+      const miniLeafMat = makePixelRoomMat({ color: 0x5ea36e });
+      const winH = winT - winB;
+      const winCy = (winB + winT) * 0.5;
+
+      function makeCurtain(x) {
+        const g = new THREE.Group();
+        g.position.set(x, winT + 0.12, wallZ + 0.22);
+        for (let i = 0; i < 4; i++) {
+          const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.105, 3.25, 8), scene3D.curtainMat);
+          fold.position.set((i - 1.5) * 0.095, -1.62, Math.sin(i) * 0.03);
+          fold.scale.set(1.0, 1.0, 0.55);
+          fold.castShadow = true;
+          g.add(fold);
+        }
+        return g;
+      }
+
+      windows.forEach((w, idx) => {
+        const winW = w.r - w.l;
+        const winCx = (w.l + w.r) * 0.5;
+
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.24, 0.09, 0.34), trimMat);
+        sill.position.set(winCx, winB, wallZ + 0.09);
+        sill.castShadow = true; sill.receiveShadow = true;
+        grp.add(sill);
+
+        const mullV = new THREE.Mesh(new THREE.BoxGeometry(0.08, winH, 0.09), frameMat);
+        mullV.position.set(winCx, winCy, wallZ + 0.02);
+        mullV.castShadow = true;
+        grp.add(mullV);
+        const mullH = new THREE.Mesh(new THREE.BoxGeometry(winW, 0.07, 0.09), frameMat);
+        mullH.position.set(winCx, winB + winH * 0.34, wallZ + 0.02);
+        mullH.castShadow = true;
+        grp.add(mullH);
+
+        const glass = new THREE.Mesh(
+          new THREE.PlaneGeometry(winW, winH),
+          new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.10 })
+        );
+        glass.position.set(winCx, winCy, wallZ);
+        grp.add(glass);
+
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, winW + 0.72, 8), rodMat);
+        rod.rotation.z = Math.PI / 2;
+        rod.position.set(winCx, winT + 0.14, wallZ + 0.22);
+        grp.add(rod);
+
+        const cL = makeCurtain(w.l - 0.12);
+        const cR = makeCurtain(w.r + 0.12);
+        grp.add(cL, cR);
+        scene3D.curtainsList.push({ mesh: cL, side: 1, phase: idx * 0.9 });
+        scene3D.curtainsList.push({ mesh: cR, side: -1, phase: idx * 0.9 + 1.0 });
+        if (idx === 0) { scene3D.curtainL = cL; scene3D.curtainR = cR; }
+
+        const miniPot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 8), potMat);
+        miniPot.position.set(w.r - 0.34, winB + 0.12, wallZ + 0.14);
+        miniPot.castShadow = true;
+        grp.add(miniPot);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.09), miniLeafMat);
+          leaf.position.set(w.r - 0.34 + Math.cos(ang) * 0.06, winB + 0.22, wallZ + 0.14 + Math.sin(ang) * 0.06);
+          leaf.rotation.y = ang;
+          grp.add(leaf);
+        }
+
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(winW * 0.92, 4.2), scene3D.beamMat);
+        beam.position.set(winCx + 0.3, 1.45, wallZ + 1.85);
+        beam.rotation.x = -0.58;
+        beam.rotation.y = 0.22;
+        grp.add(beam);
+      });
+
+      // 6. 방 크기에 맞춰 소품·밥그릇·그림자 영역·하늘 깊이 자동 동기화
+      if (scene3D.rugMesh) {
+        scene3D.rugMesh.scale.set(spec.rugScale, 1, spec.rugScale);
+        scene3D.rugMesh.position.set(-0.18, 0.016, 0.45 + (spec.level - 1) * 0.12);
+      }
+      if (scene3D.bowlGroup) {
+        scene3D.bowlGroup.position.set(-Math.min(2.6, halfW * 0.45), 0, 1.08 + (spec.level - 1) * 0.22);
+      }
+      if (scene3D.propsMap.prop_plant) {
+        scene3D.propsMap.prop_plant.position.set(-halfW + 0.72, 0, wallZ + 0.75);
+      }
+      if (scene3D.propsMap.prop_lamp) {
+        scene3D.propsMap.prop_lamp.position.set(-halfW + 0.70, 0, wallZ + 1.85);
+      }
+      if (scene3D.propsMap.prop_clock) {
+        scene3D.propsMap.prop_clock.position.set(-halfW + 0.18, 2.52, wallZ + 2.30);
+      }
+      if (scene3D.propsMap.prop_cushion) {
+        scene3D.propsMap.prop_cushion.position.set(-halfW + 1.15, 0.13, 0.45 + (spec.level - 1) * 0.25);
+      }
+      if (scene3D.propsMap.prop_lights) {
+        const w0 = windows[0];
+        scene3D.propsMap.prop_lights.position.set((w0.l + w0.r) * 0.5 + 1.25, 0, wallZ + 2.35);
+      }
+      if (scene3D.sunLight) {
+        const sr = spec.shadowR;
+        scene3D.sunLight.position.set(-sr * 0.95, 5.4 + (spec.level - 1) * 0.65, 2.8 + (spec.level - 1) * 0.5);
+        scene3D.sunLight.shadow.camera.left = -sr;
+        scene3D.sunLight.shadow.camera.right = sr;
+        scene3D.sunLight.shadow.camera.top = sr + 1.1;
+        scene3D.sunLight.shadow.camera.bottom = -sr + 0.7;
+        scene3D.sunLight.shadow.camera.far = 16 + (spec.level - 1) * 3.5;
+        scene3D.sunLight.shadow.camera.updateProjectionMatrix();
+      }
+      if (scene3D.skyGroup) {
+        scene3D.skyGroup.position.set(0, 0, wallZ + 2.35);
+      }
+      scene3D.roomLevelBuilt = spec.level;
     }
 
     /* --- 3D 거실 씬 초기화 (작은 도트 Fine Pixel Art 렌더링) --- */
@@ -4584,7 +5036,7 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x1f2230);
 
-      const camera = new THREE.PerspectiveCamera(39, w / h, 0.1, 45);
+      const camera = new THREE.PerspectiveCamera(39, w / h, 0.1, 65);
       camera.position.set(0.16, 1.84, 4.98);
       camera.lookAt(0.24, 1.36, -0.36);
 
@@ -4630,18 +5082,18 @@
       sun.shadow.mapSize.width = 1024;
       sun.shadow.mapSize.height = 1024;
       sun.shadow.camera.near = 0.8;
-      sun.shadow.camera.far = 16;
-      sun.shadow.camera.left = -3.6;
-      sun.shadow.camera.right = 3.6;
-      sun.shadow.camera.top = 4.2;
-      sun.shadow.camera.bottom = -2.4;
+      sun.shadow.camera.far = 20;
+      sun.shadow.camera.left = -3.8;
+      sun.shadow.camera.right = 3.8;
+      sun.shadow.camera.top = 4.5;
+      sun.shadow.camera.bottom = -2.6;
       sun.shadow.bias = -0.0005;
       sun.shadow.normalBias = 0.018;
       scene.add(sun);
       scene3D.sunLight = sun;
 
-      const fill = new THREE.PointLight(0xd9e8fc, 0.12, 12);
-      fill.position.set(3.0, 2.4, 3.0);
+      const fill = new THREE.PointLight(0xd9e8fc, 0.12, 18);
+      fill.position.set(3.4, 2.6, 3.2);
       scene.add(fill);
       scene3D.fillLight = fill;
 
@@ -4650,124 +5102,23 @@
       scene.add(rim);
       scene3D.rimLight = rim;
 
-      // ===== 작은 도트 방 바닥 · 벽지 · 몰딩 =====
-      const woodMaps = makeWoodMaps('#b8834f', '#754b27');
-      const floorMat = makePixelRoomMat({ map: woodMaps.map });
-      scene3D.floorMat = floorMat;
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(11, 10), floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.receiveShadow = true;
-      floor.userData.interactiveType = 'floor';
-      scene.add(floor);
-      scene3D.floorMesh = floor;
+      // ===== 공유 도트 방 재질 =====
+      const woodMaps = makeWoodMaps('#bd8a56', '#784d27');
+      scene3D.floorMat = makePixelRoomMat({ map: woodMaps.map });
+      scene3D.wallMat = makePixelRoomMat({ color: 0xd8cab6, map: _sharedWallPixelTex });
+      scene3D.curtainMat = makePixelRoomMat({ color: 0xebe2d4, transparent: true, opacity: 0.90, side: THREE.DoubleSide });
+      scene3D.beamMat = new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide });
 
-      const wallMat = makePixelRoomMat({ color: 0xe6dac9, map: _sharedWallPixelTex });
-      scene3D.wallMat = wallMat;
-
-      // 뒷벽 (통창문 구멍 주변 4개 패널 - 왼쪽 창문 + 오른쪽 대형 캣타워 균형 배치)
-      const winL = -2.55, winR = 0.05, winB = 0.78, winT = 3.25, wallZ = -2.35;
-      const wallParts = [
-        { w: 2.2, h: 5.5, x: winL - 1.1, y: 2.75 },
-        { w: 5.2, h: 5.5, x: winR + 2.6, y: 2.75 },
-        { w: winR - winL, h: winB, x: (winL + winR) / 2, y: winB / 2 },
-        { w: winR - winL, h: 2.25, x: (winL + winR) / 2, y: winT + 1.125 }
-      ];
-      wallParts.forEach(p => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, 0.24), wallMat);
-        m.position.set(p.x, p.y, wallZ);
-        m.receiveShadow = true;
-        scene.add(m);
-      });
-
-      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 5.5, 9.5), wallMat);
-      leftWall.position.set(-3.15, 2.75, 1.0);
-      leftWall.receiveShadow = true;
-      scene.add(leftWall);
-
-      const trimMat = makePixelRoomMat({ color: 0xf6efe4 });
-      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.16, 0.06), trimMat);
-      backTrim.position.set(0.6, 0.08, wallZ + 0.14);
-      scene.add(backTrim);
-      const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 8.5), trimMat);
-      leftTrim.position.set(-3.01, 0.08, 1.0);
-      scene.add(leftTrim);
-
-      // ===== 도트 통창문 프레임 · 커튼 · 화분 · 햇빛 줄기 · 도트 먼지 입자 =====
-      const frameMat = makePixelRoomMat({ color: 0xd9cbb8 });
-      const winCx = (winL + winR) / 2, winCy = (winB + winT) / 2;
-      const winW = winR - winL, winH = winT - winB;
-
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.24, 0.09, 0.34), trimMat);
-      sill.position.set(winCx, winB, wallZ + 0.09);
-      sill.castShadow = true; sill.receiveShadow = true;
-      scene.add(sill);
-
-      const mullV = new THREE.Mesh(new THREE.BoxGeometry(0.08, winH, 0.09), frameMat);
-      mullV.position.set(winCx, winCy, wallZ + 0.02);
-      mullV.castShadow = true;
-      scene.add(mullV);
-      const mullH = new THREE.Mesh(new THREE.BoxGeometry(winW, 0.07, 0.09), frameMat);
-      mullH.position.set(winCx, winB + winH * 0.34, wallZ + 0.02);
-      mullH.castShadow = true;
-      scene.add(mullH);
-
-      const glass = new THREE.Mesh(
-        new THREE.PlaneGeometry(winW, winH),
-        new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.10 })
-      );
-      glass.position.set(winCx, winCy, wallZ);
-      scene.add(glass);
-
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, winW + 0.85, 8), makePixelRoomMat({ color: 0x876c52 }));
-      rod.rotation.z = Math.PI / 2;
-      rod.position.set(winCx, winT + 0.14, wallZ + 0.22);
-      scene.add(rod);
-
-      const curtainMat = makePixelRoomMat({ color: 0xf7f2e8, transparent: true, opacity: 0.90, side: THREE.DoubleSide });
-      scene3D.curtainMat = curtainMat;
-      function makeCurtain(x) {
-        const g = new THREE.Group();
-        g.position.set(x, winT + 0.12, wallZ + 0.22);
-        for (let i = 0; i < 4; i++) {
-          const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.105, 3.25, 8), curtainMat);
-          fold.position.set((i - 1.5) * 0.095, -1.62, Math.sin(i) * 0.03);
-          fold.scale.set(1.0, 1.0, 0.55);
-          fold.castShadow = true;
-          g.add(fold);
-        }
-        return g;
-      }
-      scene3D.curtainL = makeCurtain(winL - 0.14);
-      scene3D.curtainR = makeCurtain(winR + 0.14);
-      scene.add(scene3D.curtainL, scene3D.curtainR);
-
-      const miniPot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 8), makePixelRoomMat({ color: 0xc97b5d }));
-      miniPot.position.set(winR - 0.34, winB + 0.12, wallZ + 0.14);
-      miniPot.castShadow = true;
-      scene.add(miniPot);
-      const miniLeafMat = makePixelRoomMat({ color: 0x5ea36e });
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2;
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.09), miniLeafMat);
-        leaf.position.set(winR - 0.34 + Math.cos(ang) * 0.06, winB + 0.22, wallZ + 0.14 + Math.sin(ang) * 0.06);
-        leaf.rotation.y = ang;
-        scene.add(leaf);
-      }
-
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff1cc, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide });
-      scene3D.beamMat = beamMat;
-      const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.2), beamMat);
-      beam.position.set(-0.95, 1.45, -0.5);
-      beam.rotation.x = -0.58;
-      beam.rotation.y = 0.22;
-      scene.add(beam);
+      // 확장 가능한 방 뼈대 그룹
+      scene3D.roomGroup = new THREE.Group();
+      scene.add(scene3D.roomGroup);
 
       // 햇살 속 떠다니는 작은 도트 먼지 입자
       const moteMat = new THREE.MeshBasicMaterial({ color: 0xfff4d4, transparent: true, opacity: 0.45, depthWrite: false });
       const moteGeo = new THREE.BoxGeometry(0.022, 0.022, 0.022);
       for (let i = 0; i < 22; i++) {
         const mote = new THREE.Mesh(moteGeo, moteMat);
-        mote.position.set(-1.9 + Math.random() * 2.5, 0.40 + Math.random() * 2.4, -1.3 + Math.random() * 2.3);
+        mote.position.set(-2.4 + Math.random() * 4.2, 0.40 + Math.random() * 2.4, -1.6 + Math.random() * 2.6);
         mote.userData = {
           baseX: mote.position.x,
           baseY: mote.position.y,
@@ -4834,19 +5185,22 @@
       scene3D.bowlGroup = bowlGroup;
 
       // ===== 도트 3D 소품 구축 =====
-      buildAll3DProps(scene, winCx, winT, wallZ);
+      buildAll3DProps(scene, -1.25, 3.25, -2.35);
 
       // ===== 3D 동적 그룹 생성 =====
       scene3D.skyGroup = new THREE.Group();
       scene.add(scene3D.skyGroup);
 
-      // 대형 멀티-티어 캣타워 배치 (화면 오른쪽에 웅장하게 전체 실루엣이 보이도록)
+      // 멀티 캣타워 컨테이너 그룹 (고양이 수에 맞춰 1~4개 대형 캣타워 자동 배치)
       scene3D.towerGroup = new THREE.Group();
-      scene3D.towerGroup.position.set(1.20, 0, -1.28);
       scene.add(scene3D.towerGroup);
 
       scene3D.graduatedCatGroup = new THREE.Group();
       scene.add(scene3D.graduatedCatGroup);
+
+      // 사용자가 추가한 동료 고양이들 그룹
+      scene3D.extraCatGroup = new THREE.Group();
+      scene.add(scene3D.extraCatGroup);
 
       scene3D.toy3DGroup = new THREE.Group();
       scene3D.toy3DGroup.visible = false;
@@ -4932,6 +5286,9 @@
         scene3D.resizePixelCanvas(rw, rh);
       });
 
+      // 초기 방 뼈대 빌드
+      rebuild3DRoomShell(state.roomLevel || 1);
+
       scene3D.ready = true;
       sync3DSceneToState();
       animate3DLoop();
@@ -5012,7 +5369,7 @@
       scene.add(plantGroup);
       scene3D.propsMap.prop_plant = plantGroup;
 
-      // 4. 고양이 벽시계 & 발바닥 액자 (prop_clock - 왼쪽 벽 배치로 대형 캣타워와 겹침 방지)
+      // 4. 고양이 벽시계 & 발바닥 액자 (prop_clock - 왼쪽 벽 배치)
       const clockGroup = new THREE.Group();
       clockGroup.position.set(-2.98, 2.52, -0.05);
       clockGroup.rotation.y = Math.PI / 2;
@@ -5057,7 +5414,7 @@
       scene.add(clockGroup);
       scene3D.propsMap.prop_clock = clockGroup;
 
-      // 5. 도트 무드등 스탠드 (prop_lamp - 왼쪽 벽 앞 코지 배치)
+      // 5. 도트 무드등 스탠드 (prop_lamp)
       const lampGroup = new THREE.Group();
       lampGroup.position.set(-2.45, 0, -0.58);
       const brassMat = makePixelRoomMat({ color: 0xc29e68 });
@@ -5121,7 +5478,7 @@
         scene3D.scene.environment = buildRoomEnvMap(scene3D.renderer, windowId);
       }
 
-      // 작은 도트 디더링 하늘 그라데이션 (64x64 픽셀 밴드 + 체커 디더)
+      // 작은 도트 디더링 하늘 그라데이션 (Lv.4 파노라마 창문까지 넉넉히 커버!)
       const sc = document.createElement('canvas');
       sc.width = 64; sc.height = 64;
       const sctx = sc.getContext('2d');
@@ -5148,10 +5505,10 @@
         }
       }
       const skyPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(6.8, 5.4),
+        new THREE.PlaneGeometry(16.0, 6.2),
         new THREE.MeshBasicMaterial({ map: canvasToTexture(sc, { srgb: true, pixel: true }) })
       );
-      skyPlane.position.set(-1.25, 2.25, -4.6);
+      skyPlane.position.set(-1.6, 2.35, -4.6);
       grp.add(skyPlane);
 
       if (windowId !== 'win_rain') {
@@ -5164,7 +5521,7 @@
       if (windowId === 'win_default' || windowId === 'win_sunset') {
         const cMat = new THREE.MeshBasicMaterial({ color: windowId === 'win_sunset' ? 0xffd1b3 : 0xffffff, transparent: true, opacity: 0.92 });
         const cShadeMat = new THREE.MeshBasicMaterial({ color: windowId === 'win_sunset' ? 0xe5a58a : 0xdcebf7, transparent: true, opacity: 0.92 });
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 6; i++) {
           const cl = new THREE.Group();
           const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.18, 0.10), cMat);
           const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.10), cMat);
@@ -5172,25 +5529,25 @@
           const b3 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.07, 0.10), cShadeMat);
           b3.position.set(0, -0.09, 0.01);
           cl.add(b1, b2, b3);
-          cl.position.set(-2.9 + i * 1.15, 2.35 + (i % 2) * 0.46, -3.9);
-          cl.userData = { type: 'cloud', spd: 0.10 + i * 0.03 };
+          cl.position.set(-5.6 + i * 1.45, 2.35 + (i % 2) * 0.46, -3.9);
+          cl.userData = { type: 'cloud', spd: 0.10 + i * 0.025 };
           grp.add(cl);
           scene3D.weatherParticles.push(cl);
         }
       } else if (windowId === 'win_rain') {
         const rMat = new THREE.MeshBasicMaterial({ color: 0xbde0ff, transparent: true, opacity: 0.72 });
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 55; i++) {
           const drop = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.24, 0.024), rMat);
-          drop.position.set(-2.8 + Math.random() * 3.3, 0.8 + Math.random() * 2.8, -3.2 - Math.random() * 0.8);
+          drop.position.set(-5.8 + Math.random() * 8.0, 0.8 + Math.random() * 2.8, -3.2 - Math.random() * 0.8);
           drop.userData = { type: 'rain', spd: 4.5 + Math.random() * 2.5 };
           grp.add(drop);
           scene3D.weatherParticles.push(drop);
         }
       } else if (windowId === 'win_snow') {
         const sMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94 });
-        for (let i = 0; i < 45; i++) {
+        for (let i = 0; i < 60; i++) {
           const fl = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.055), sMat);
-          fl.position.set(-2.8 + Math.random() * 3.3, 0.8 + Math.random() * 2.8, -3.2 - Math.random() * 0.8);
+          fl.position.set(-5.8 + Math.random() * 8.0, 0.8 + Math.random() * 2.8, -3.2 - Math.random() * 0.8);
           fl.userData = { type: 'snow', spd: 0.6 + Math.random() * 0.5, phase: Math.random() * 6 };
           grp.add(fl);
           scene3D.weatherParticles.push(fl);
@@ -5199,10 +5556,10 @@
         const bMat = new THREE.MeshBasicMaterial({ color: 0x14192e });
         const wMatY = new THREE.MeshBasicMaterial({ color: 0xffe599 });
         const wMatP = new THREE.MeshBasicMaterial({ color: 0xffb3c6 });
-        for (let i = 0; i < 7; i++) {
+        for (let i = 0; i < 12; i++) {
           const bh = 1.2 + (i % 3) * 0.55 + Math.random() * 0.35;
           const bw = 0.42 + (i % 2) * 0.14;
-          const bx = -2.7 + i * 0.52;
+          const bx = -5.6 + i * 0.64;
           const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.2), bMat);
           bld.position.set(bx, 0.6 + bh / 2, -4.1);
           grp.add(bld);
@@ -5219,11 +5576,42 @@
       }
     }
 
-    /* --- 3D 대형 멀티-티어 도트 캣타워 빌드 (참고 사진 실루엣 기반 + 4종 테마 업그레이드) --- */
-    function rebuild3DCatTower(towerId) {
-      const grp = scene3D.towerGroup;
-      while (grp.children.length) grp.remove(grp.children[0]);
+    /* --- 방 크기(Lv.1~4) & 캣타워 개수(1~4)별 최적 배치 좌표 계산 --- */
+    function getCatTowerSlotTransforms(count, roomLevel) {
+      const lvl = Math.max(1, Math.min(4, Number(roomLevel || state.roomLevel || 1)));
+      const layouts = {
+        1: [
+          { x:  1.20, z: -1.28, rotY:  0.00 },
+          { x: -1.68, z: -0.78, rotY:  0.28 },
+          { x:  2.02, z:  0.58, rotY: -0.52 },
+          { x: -1.58, z:  1.05, rotY:  0.52 }
+        ],
+        2: [
+          { x:  1.28, z: -1.85, rotY:  0.00 },
+          { x: -2.05, z: -1.58, rotY:  0.20 },
+          { x:  3.08, z: -0.78, rotY: -0.34 },
+          { x: -2.85, z:  0.42, rotY:  0.40 }
+        ],
+        3: [
+          { x:  1.28, z: -2.40, rotY:  0.00 },
+          { x:  3.52, z: -2.18, rotY: -0.18 },
+          { x: -2.78, z: -2.08, rotY:  0.18 },
+          { x: -3.85, z: -0.25, rotY:  0.34 }
+        ],
+        4: [
+          { x:  1.22, z: -3.00, rotY:  0.00 },
+          { x:  3.65, z: -2.88, rotY: -0.14 },
+          { x: -3.15, z: -2.82, rotY:  0.14 },
+          { x: -4.65, z: -1.05, rotY:  0.30 }
+        ]
+      };
+      const n = Math.max(1, Math.min(MAX_CAT_TOWERS, Number(count || 1)));
+      return (layouts[lvl] || layouts[1]).slice(0, n);
+    }
 
+    /* --- 단일 대형 멀티-티어 도트 캣타워 메쉬 생성 (참고 사진 실루엣 기반) --- */
+    function buildSingleGrandCatTower(towerId, towerIndex = 0) {
+      const grp = new THREE.Group();
       const isSpace = towerId === 'tower_space';
       const isWood = towerId === 'tower_wood3';
       const isHammock = towerId === 'tower_hammock';
@@ -5263,11 +5651,11 @@
         return m;
       }
 
-      // 1. 넓은 육각 플러시 바닥판 (사진 하단 넓은 베이스)
+      // 1. 넓은 육각 플러시 바닥판
       addMesh(new THREE.CylinderGeometry(0.96, 1.00, 0.095, 6), plushMat, 0, 0.048, 0, 0, Math.PI / 6, 0, true, true);
       addMesh(new THREE.CylinderGeometry(1.01, 1.02, 0.025, 6), plushShadeMat, 0, 0.012, 0, 0, Math.PI / 6, 0, false, true);
 
-      // 2. 3개의 높은 다단 기둥 (베이지 플러시 슬리브 + 크림 사이잘 스크래처 교차 스트라이프) + 전면 보조 기둥
+      // 2. 3개의 높은 다단 기둥 + 전면 보조 기둥
       function addStripedColumn(x, z, r, segments) {
         for (const seg of segments) {
           const h = seg.y1 - seg.y0;
@@ -5276,7 +5664,6 @@
           addMesh(new THREE.CylinderGeometry(r, r, h, 10), mat, x, yc, z);
         }
       }
-      // 왼쪽 메인 기둥 (바닥 -> 상단 왼쪽 전망대)
       addStripedColumn(-0.52, -0.02, 0.078, [
         { y0: 0.09, y1: 0.58, sisal: false },
         { y0: 0.58, y1: 1.16, sisal: true },
@@ -5284,7 +5671,6 @@
         { y0: 1.48, y1: 1.98, sisal: true },
         { y0: 2.02, y1: 2.64, sisal: true }
       ]);
-      // 중앙 뒤 메인 기둥 (바닥 -> 최고 높이 중앙 왕관 전망대)
       addStripedColumn(0.00, -0.22, 0.082, [
         { y0: 0.09, y1: 0.62, sisal: true },
         { y0: 0.62, y1: 1.05, sisal: false },
@@ -5292,7 +5678,6 @@
         { y0: 1.62, y1: 1.98, sisal: false },
         { y0: 2.58, y1: 3.06, sisal: true }
       ]);
-      // 오른쪽 메인 기둥 (바닥 -> 상단 오른쪽 볼스터 전망대)
       addStripedColumn(0.54, -0.02, 0.078, [
         { y0: 0.09, y1: 0.52, sisal: false },
         { y0: 0.52, y1: 1.12, sisal: true },
@@ -5300,24 +5685,23 @@
         { y0: 1.60, y1: 1.98, sisal: true },
         { y0: 2.02, y1: 2.70, sisal: true }
       ]);
-      // 전면 하단 지지 기둥 (앞 스텝 & 하단 원통 숨숨집 받침)
       addStripedColumn(0.02, 0.34, 0.072, [
         { y0: 0.09, y1: 0.50, sisal: true },
         { y0: 0.50, y1: 0.84, sisal: false }
       ]);
 
-      // 3. 하단 계단식 발판 3개 (전면 낮은 발판, 왼쪽 계단, 오른쪽 계단)
+      // 3. 하단 계단식 발판 3개
       addMesh(new THREE.BoxGeometry(0.58, 0.075, 0.44), plushLightMat, 0.02, 0.50, 0.34);
       addMesh(new THREE.BoxGeometry(0.52, 0.075, 0.44), plushLightMat, -0.56, 0.78, 0.06);
       addMesh(new THREE.BoxGeometry(0.54, 0.075, 0.46), plushLightMat, 0.56, 0.76, 0.06);
 
-      // 4. 하단 전면 원통형 플러시 숨숨집(동굴) + 둥근 어두운 입구
+      // 4. 하단 전면 원통형 플러시 숨숨집
       addMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.46, 14), plushMat, 0.02, 1.07, 0.24);
       addMesh(new THREE.CylinderGeometry(0.345, 0.345, 0.06, 14), plushLightMat, 0.02, 1.32, 0.24);
       addMesh(new THREE.CircleGeometry(0.15, 12), caveDarkMat, 0.02, 1.05, 0.566, 0, 0, 0, false, false);
       addMesh(new THREE.TorusGeometry(0.155, 0.025, 6, 14), plushLightMat, 0.02, 1.05, 0.556, 0, 0, 0, false, false);
 
-      // 5. 왼쪽 기둥에서 튀어나온 시그니처 매달린 바구니 해먹 (사진의 핵심 포인트!)
+      // 5. 왼쪽 기둥 매달린 바구니 해먹
       addMesh(new THREE.BoxGeometry(0.36, 0.055, 0.09), plushShadeMat, -0.70, 1.44, 0.04);
       const hammockRingMat = isSpace
         ? makePixelRoomMat({ color: 0x9cd4ff, emissive: 0x3b6ca8, emissiveIntensity: 0.45 })
@@ -5337,38 +5721,31 @@
         addMesh(new THREE.CylinderGeometry(0.25, 0.20, 0.06, 12), plushShadeMat, -0.92, 1.32, 0.06, 0, 0, 0, false, true);
       }
 
-      // 6. 중간 오른쪽 휴식 발판 (중앙~오른쪽 기둥 연결)
+      // 6. 중간 오른쪽 휴식 발판
       addMesh(new THREE.BoxGeometry(0.76, 0.08, 0.50), plushLightMat, 0.30, 1.62, 0.04);
 
-      // 7. 3개 기둥을 모두 잇는 대형 상단 메인 데크
+      // 7. 대형 상단 메인 데크
       addMesh(new THREE.BoxGeometry(1.52, 0.09, 0.74), plushMat, 0.01, 2.00, -0.02);
       addMesh(new THREE.BoxGeometry(1.55, 0.03, 0.77), plushLightMat, 0.01, 2.045, -0.02);
 
-      // 8. 상단 사각 플러시 하우스 숨숨집 + 아치형 어두운 문 + 지붕
+      // 8. 상단 사각 플러시 하우스 숨숨집 + 아치형 문
       addMesh(new THREE.BoxGeometry(0.68, 0.54, 0.56), plushMat, 0.00, 2.32, 0.00);
       addMesh(new THREE.BoxGeometry(0.73, 0.065, 0.61), plushLightMat, 0.00, 2.61, 0.00);
-      // 아치형 입구 (사각 하단 + 원형 상단)
       addMesh(new THREE.PlaneGeometry(0.26, 0.22), caveDarkMat, 0.00, 2.18, 0.286, 0, 0, 0, false, false);
       addMesh(new THREE.CircleGeometry(0.13, 12), caveDarkMat, 0.00, 2.29, 0.286, 0, 0, 0, false, false);
 
-      // 9. 최상단 3개 입체 전망대 (왼쪽 사각 + 방울 장난감 / 오른쪽 볼스터 라운지 / 최고 중앙 왕관 침대)
-      // 9-A. 왼쪽 상단 사각 전망대 + 매달린 흰색 방울(폼폼) 장난감
+      // 9. 최상단 3개 전망대 + 매달린 폼폼 장난감
       addMesh(new THREE.BoxGeometry(0.60, 0.09, 0.54), plushLightMat, -0.58, 2.66, 0.02);
       addMesh(new THREE.BoxGeometry(0.60, 0.03, 0.54), plushShadeMat, -0.58, 2.605, 0.02);
-      // 매달린 줄 + 흰색 폼폼 볼
       addMesh(new THREE.CylinderGeometry(0.010, 0.010, 0.44, 6), sisalMat, -0.74, 2.40, 0.22, 0, 0, 0, false, false);
       addMesh(new THREE.SphereGeometry(0.088, 10, 8), pomMat, -0.74, 2.16, 0.22);
 
-      // 9-B. 오른쪽 상단 커브드 볼스터 라운지 침대
       addMesh(new THREE.BoxGeometry(0.64, 0.09, 0.54), plushLightMat, 0.58, 2.72, 0.00);
-      // 뒤·양옆 포근한 쿠션 등받이(볼스터)
       addMesh(new THREE.BoxGeometry(0.64, 0.16, 0.10), plushMat, 0.58, 2.83, -0.22);
       addMesh(new THREE.BoxGeometry(0.10, 0.15, 0.44), plushMat, 0.85, 2.82, 0.00);
       addMesh(new THREE.BoxGeometry(0.10, 0.15, 0.36), plushMat, 0.31, 2.82, -0.04);
 
-      // 9-C. 가장 높은 중앙 꼭대기 왕관 볼스터 전망대
       addMesh(new THREE.CylinderGeometry(0.38, 0.35, 0.095, 14), plushLightMat, 0.00, 3.08, -0.18);
-      // 뒤~양옆을 감싸는 포근한 볼스터 테두리 (앞쪽은 고양이 시야를 위해 열림)
       const crownRimMat = isSpace
         ? makePixelRoomMat({ color: 0x9cd4ff, emissive: 0x3b6ca8, emissiveIntensity: 0.5 })
         : plushMat;
@@ -5387,16 +5764,144 @@
         );
       }
 
-      grp.traverse(o => { if (o.isMesh) o.userData.interactiveType = 'tower'; });
+      grp.traverse(o => {
+        if (o.isMesh) {
+          o.userData.interactiveType = 'tower';
+          o.userData.towerIndex = towerIndex;
+        }
+      });
+      return grp;
+    }
 
-      // 캣타워가 교체됐을 때 이미 올라가 있다면 새 타워 발판 높이에 자연스럽게 맞춤
+    /* --- 3D 멀티 캣타워 빌드 (1~4개 대형 캣타워 자동 배치) --- */
+    function rebuild3DCatTower(towerId, towerCount = null, roomLevel = null) {
+      const grp = scene3D.towerGroup;
+      while (grp.children.length) grp.remove(grp.children[0]);
+
+      const count = Math.max(1, Math.min(getMaxAllowedTowers(), Number(towerCount || state.towerCount || 1)));
+      const lvl = Math.max(1, Math.min(4, Number(roomLevel || state.roomLevel || 1)));
+      const slots = getCatTowerSlotTransforms(count, lvl);
+      scene3D.towerSlots = slots;
+
+      slots.forEach((slot, idx) => {
+        const subTower = buildSingleGrandCatTower(towerId, idx);
+        subTower.position.set(slot.x, 0, slot.z);
+        subTower.rotation.y = slot.rotY;
+        grp.add(subTower);
+      });
+
+      // 캣타워가 교체/이동됐을 때 이미 올라가 있다면 새 타워 발판 높이에 자연스럽게 맞춤
       if (scene3D.jump && scene3D.jump.phase === 'onTower' && scene3D.catRig) {
-        const spot = getTowerJumpTarget(scene3D.jump.tier);
+        const tIdx = Math.min(slots.length - 1, scene3D.jump.towerIndex || 0);
+        const spot = getTowerJumpTarget(scene3D.jump.tier, tIdx);
         scene3D.catPos.x = spot.x;
         scene3D.catPos.z = spot.z;
         scene3D.targetPos = { x: spot.x, z: spot.z };
         scene3D.catRig.root.position.set(spot.x, spot.y, spot.z);
       }
+      // 추가 고양이 중 캣타워 위에 있는 아이들도 새 슬롯에 맞춰 정리
+      if (scene3D.extraCatActors && scene3D.extraCatActors.length) {
+        scene3D.extraCatActors.forEach((actor, ai) => {
+          if (actor.jump && actor.jump.phase === 'onTower') {
+            const tIdx = Math.min(slots.length - 1, actor.jump.towerIndex || (ai % slots.length));
+            const spot = getTowerJumpTarget(actor.jump.tier, tIdx);
+            actor.pos.x = spot.x;
+            actor.pos.z = spot.z;
+            actor.targetPos = { x: spot.x, z: spot.z };
+            actor.jump.endPos = { x: spot.x, y: spot.y, z: spot.z };
+            actor.rig.root.position.set(spot.x, spot.y, spot.z);
+          }
+        });
+      }
+    }
+
+    /* --- 사용자가 추가한 동료 도트 고양이 3D 액터 동기화 --- */
+    function syncExtraCats3D() {
+      if (!scene3D.extraCatGroup) return;
+      const desired = (state.onboarded && Array.isArray(state.extraCats)) ? state.extraCats : [];
+      const existingById = {};
+      scene3D.extraCatActors.forEach(a => { existingById[a.id] = a; });
+
+      const desiredIds = new Set(desired.map(c => c.id));
+      // 제거된 고양이 정리
+      scene3D.extraCatActors = scene3D.extraCatActors.filter(a => {
+        if (!desiredIds.has(a.id)) {
+          scene3D.extraCatGroup.remove(a.rig.root);
+          return false;
+        }
+        return true;
+      });
+
+      const bounds = getRoomWalkBounds();
+      const nowT = scene3D.clock ? scene3D.clock.elapsedTime : 0;
+
+      desired.forEach((cat, idx) => {
+        let actor = existingById[cat.id];
+        if (!actor) {
+          const rig = build3DCat(cat.breedId, false);
+          rig.root.scale.setScalar(0.88 + (idx % 3) * 0.04);
+          rig.root.traverse(o => {
+            if (o.isMesh && o.userData.interactiveType === 'cat') {
+              o.userData.interactiveType = 'extraCat';
+              o.userData.extraCatId = cat.id;
+            }
+          });
+          // 기존 고양이와 겹치지 않는 아늑한 시작 위치 배치
+          const angle = (idx * 2.15) + 0.7;
+          const rad = 0.85 + (idx % 2) * 0.55;
+          const sx = Math.max(bounds.minX + 0.3, Math.min(bounds.maxX - 0.3, -0.15 + Math.cos(angle) * rad));
+          const sz = Math.max(bounds.minZ + 0.5, Math.min(bounds.maxZ - 0.3, 0.55 + Math.sin(angle) * rad * 0.65));
+          rig.root.position.set(sx, getFloorHeightAt(sx, sz), sz);
+          scene3D.extraCatGroup.add(rig.root);
+
+          const startPoses = ['sit', 'loaf', 'groom', 'doze'];
+          actor = {
+            id: cat.id,
+            name: cat.name,
+            breedId: cat.breedId,
+            rig,
+            pos: { x: sx, z: sz },
+            targetPos: { x: sx, z: sz },
+            yaw: (Math.random() - 0.5) * 0.7,
+            targetYaw: (Math.random() - 0.5) * 0.7,
+            pose: startPoses[idx % startPoses.length],
+            walkCycle: Math.random() * 6,
+            walkSpeed: 0,
+            isWalking: false,
+            tailPhase: Math.random() * 10,
+            groomPhase: Math.random() * 5,
+            petUntil: 0,
+            meowStartAt: 0,
+            meowUntil: 0,
+            nextBlinkAt: nowT + 1.5 + Math.random() * 3.5,
+            blinkStartAt: -10,
+            blinkDur: 0.22,
+            nextTwitchAt: nowT + 2.0 + Math.random() * 4.5,
+            twitchStartAt: -10,
+            twitchSide: 1,
+            nextWanderAt: nowT + 4.5 + idx * 2.4 + Math.random() * 4.0,
+            nextPoseAt: nowT + 9.0 + Math.random() * 8.0,
+            nextJumpAt: nowT + 7.5 + idx * 3.8 + Math.random() * 7.0,
+            jump: {
+              phase: 'floor',
+              tier: 'mid',
+              towerIndex: idx % Math.max(1, state.towerCount || 1),
+              goingUp: true,
+              phaseStart: 0,
+              phaseDur: 0.5,
+              startPos: { x: sx, y: 0, z: sz },
+              endPos: { x: sx, y: 0, z: sz },
+              endYaw: 0,
+              arcPeakY: 1.5,
+              stayUntil: 0
+            }
+          };
+          scene3D.extraCatActors.push(actor);
+        } else {
+          actor.name = cat.name;
+          actor.rig.root.visible = !!state.onboarded;
+        }
+      });
     }
 
     /* --- 3D 거미줄 빌드 (클릭해서 제거) --- */
@@ -5418,10 +5923,11 @@
         wctx.beginPath(); wctx.arc(0, 0, r, 0, Math.PI / 2); wctx.stroke();
       }
       const webMat = new THREE.MeshBasicMaterial({ map: canvasToTexture(webCanvas, { srgb: true }), transparent: true, side: THREE.DoubleSide, depthWrite: false });
+      const spec = getRoomSpec();
       const spots = [
-        { pos: [-2.05, 2.95, -2.05], rot: [0, 0, 0] },
-        { pos: [ 0.25, 2.95, -2.05], rot: [0, 0, -Math.PI / 2] },
-        { pos: [ 1.65, 1.95, -0.82], rot: [0, -0.3, 0] }
+        { pos: [-spec.halfW + 0.95, 2.95, spec.wallZ + 0.30], rot: [0, 0, 0] },
+        { pos: [ 0.25, 2.95, spec.wallZ + 0.30], rot: [0, 0, -Math.PI / 2] },
+        { pos: [ 1.65, 1.95, spec.wallZ + 1.50], rot: [0, -0.3, 0] }
       ];
       for (let i = 0; i < Math.min(count, spots.length); i++) {
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), webMat);
@@ -5439,23 +5945,23 @@
       while (grp.children.length) grp.remove(grp.children[0]);
 
       if (toyId === 'toy_catnip') {
-        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.20), new THREE.MeshStandardMaterial({ color: 0x8ad9a0, roughness: 0.9 }));
+        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.20), makePixelRoomMat({ color: 0x8ad9a0 }));
         pillow.castShadow = true;
         grp.add(pillow);
       } else if (toyId === 'toy_mouse') {
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0xbcb8b1, roughness: 0.85 }));
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), makePixelRoomMat({ color: 0xbcb8b1 }));
         body.scale.set(0.9, 0.78, 1.45);
-        const ear1 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf7b2c4 }));
+        const ear1 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), makePixelRoomMat({ color: 0xf7b2c4 }));
         ear1.position.set(-0.07, 0.08, 0.07);
         const ear2 = ear1.clone(); ear2.position.x = 0.07;
         grp.add(body, ear1, ear2);
       } else if (toyId !== 'toy_laser') {
-        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0xc2935b }));
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.85, 8), makePixelRoomMat({ color: 0xc2935b }));
         stick.position.set(0.28, 0.30, 0);
         stick.rotation.z = 0.75;
-        const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.8 }));
+        const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 8), makePixelRoomMat({ color: 0xffb3c6 }));
         f1.position.set(-0.02, -0.02, 0); f1.rotation.z = -0.35;
-        const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xffe599, roughness: 0.8 }));
+        const f2 = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), makePixelRoomMat({ color: 0xffe599 }));
         f2.position.set(0.05, -0.04, 0.04); f2.rotation.z = 0.25;
         grp.add(stick, f1, f2);
       }
@@ -5465,7 +5971,13 @@
     function sync3DSceneToState() {
       if (!scene3D.ready) return;
 
-      // 1. 방 테마 색상 & PBR 원목 맵 반영
+      // 0. 방 크기 단계(Lv.1~4) 동기화
+      const targetRoomLevel = Math.max(1, Math.min(4, Number(state.roomLevel || 1)));
+      if (scene3D.roomLevelBuilt !== targetRoomLevel) {
+        rebuild3DRoomShell(targetRoomLevel);
+      }
+
+      // 1. 방 테마 색상 & 원목 도트 바닥 반영
       const themes = {
         theme_cozy:   { wall: 0xd8cab6, floor: '#bd8a56', grain: '#784d27', curtain: 0xebe2d4 },
         theme_wood:   { wall: 0xc9b49e, floor: '#8a6240', grain: '#573b22', curtain: 0xe3d1ba },
@@ -5478,6 +5990,10 @@
       scene3D.curtainMat.color.setHex(th.curtain);
       if (scene3D.floorMat.userData.themeId !== state.equipped.theme) {
         const wm = makeWoodMaps(th.floor, th.grain);
+        const spec = getRoomSpec(targetRoomLevel);
+        const floorW = spec.halfW * 2 + 1.4;
+        const floorD = (spec.frontZ - spec.wallZ) + 2.4;
+        wm.map.repeat.set(3.6 * (floorW / 11.0), 3.6 * (floorD / 10.0));
         scene3D.floorMat.map = wm.map;
         scene3D.floorMat.needsUpdate = true;
         scene3D.floorMat.userData.themeId = state.equipped.theme;
@@ -5489,10 +6005,12 @@
         scene3D.skyGroup.userData.winId = state.equipped.window;
       }
 
-      // 3. 캣타워
-      if (scene3D.towerGroup.userData.towerId !== state.equipped.tower) {
-        rebuild3DCatTower(state.equipped.tower);
-        scene3D.towerGroup.userData.towerId = state.equipped.tower;
+      // 3. 멀티 캣타워 (테마 / 개수 / 방 크기 변경 시 자동 리빌드)
+      const desiredTowerCount = Math.max(1, Math.min(getMaxAllowedTowers(), Number(state.towerCount || 1)));
+      const towerKey = `${state.equipped.tower}|${desiredTowerCount}|${targetRoomLevel}`;
+      if (scene3D.towerGroup.userData.towerKey !== towerKey) {
+        rebuild3DCatTower(state.equipped.tower, desiredTowerCount, targetRoomLevel);
+        scene3D.towerGroup.userData.towerKey = towerKey;
       }
 
       // 4. 소품 표시 여부
@@ -5511,7 +6029,7 @@
         scene3D.kibbleMesh.visible = canFeedToday() || state.lastFedDate === getTodayStr();
       }
 
-      // 7. 처음 선택한 품종의 도트 고양이만 화면에 표시 (온보딩 완료 전에는 숨김)
+      // 7. 메인 도트 고양이 동기화 (온보딩 완료 전에는 숨김)
       const g = getGrowthInfo();
       const chosenBreedId = state.initialBreedId || state.activeCat.breedId;
       if (state.initialBreedId && state.activeCat.breedId !== state.initialBreedId) {
@@ -5528,12 +6046,13 @@
       scene3D.catRig.root.scale.setScalar(g.scale);
       scene3D.catRig.crownGroup.visible = (g.stage === 4);
 
-      // 8. 처음 선택한 한 품종만 화면에 표시하므로 캣타워 위 추가/졸업 고양이는 생성하지 않음
+      // 8. 사용자가 직접 추가한 동료 고양이들 동기화 (졸업 더미는 비워둠)
       if (scene3D.graduatedCatGroup && scene3D.graduatedCatGroup.children.length > 0) {
         while (scene3D.graduatedCatGroup.children.length) {
           scene3D.graduatedCatGroup.remove(scene3D.graduatedCatGroup.children[0]);
         }
       }
+      syncExtraCats3D();
 
       // 9. 장난감 3D 모델
       rebuild3DToy(state.equipped.toy);
@@ -5542,49 +6061,71 @@
       updateCatTargetLocation();
     }
 
-    /* --- 대형 멀티-티어 캣타워 다중 발판 착지 좌표 계산 --- */
-    function getTowerJumpTarget(preferredTier = null) {
+    /* --- 멀티 대형 캣타워 다중 발판 착지 좌표 계산 (회전·다중 타워 지원) --- */
+    function getTowerJumpTarget(preferredTier = null, preferredTowerIdx = null) {
+      const slots = (scene3D.towerSlots && scene3D.towerSlots.length)
+        ? scene3D.towerSlots
+        : getCatTowerSlotTransforms(state.towerCount || 1, state.roomLevel || 1);
+
+      const towerIndex = (preferredTowerIdx !== null && preferredTowerIdx >= 0 && preferredTowerIdx < slots.length)
+        ? preferredTowerIdx
+        : Math.floor(Math.random() * slots.length);
+      const slot = slots[towerIndex] || { x: 1.20, z: -1.28, rotY: 0 };
+
       const tier = preferredTier === 'top'
         ? 'top'
         : (preferredTier === 'mid' ? 'mid' : (Math.random() < 0.55 ? 'top' : 'mid'));
 
-      const baseX = 1.20, baseZ = -1.28;
-      const launch = { launchX: 0.34, launchZ: -0.14 };
+      const cosR = Math.cos(slot.rotY || 0);
+      const sinR = Math.sin(slot.rotY || 0);
+      function toWorld(lx, ly, lz, localYaw) {
+        return {
+          tier,
+          towerIndex,
+          x: slot.x + lx * cosR + lz * sinR,
+          y: ly,
+          z: slot.z - lx * sinR + lz * cosR,
+          yaw: localYaw + (slot.rotY || 0)
+        };
+      }
+
+      const bounds = getRoomWalkBounds();
+      const rawLaunchX = slot.x + (-0.65) * cosR + (1.08) * sinR;
+      const rawLaunchZ = slot.z - (-0.65) * sinR + (1.08) * cosR;
+      const launch = {
+        launchX: Math.max(bounds.minX + 0.15, Math.min(bounds.maxX - 0.15, rawLaunchX)),
+        launchZ: Math.max(bounds.minZ + 0.15, Math.min(bounds.maxZ - 0.15, rawLaunchZ))
+      };
 
       const topSpots = [
-        // 1. 가장 높은 중앙 왕관 전망대
-        { tier: 'top', x: baseX + 0.00, y: 3.13, z: baseZ - 0.16, yaw: -0.42, ...launch },
-        // 2. 오른쪽 상단 볼스터 라운지 침대
-        { tier: 'top', x: baseX + 0.56, y: 2.77, z: baseZ + 0.02, yaw: -0.58, ...launch },
-        // 3. 왼쪽 상단 사각 전망대 (폼폼 장난감 위)
-        { tier: 'top', x: baseX - 0.56, y: 2.71, z: baseZ + 0.04, yaw: -0.25, ...launch }
+        toWorld( 0.00, 3.13, -0.16, -0.36),
+        toWorld( 0.56, 2.77,  0.02, -0.52),
+        toWorld(-0.56, 2.71,  0.04, -0.22)
       ];
       const midSpots = [
-        // 4. 왼쪽 매달린 바구니 해먹
-        { tier: 'mid', x: baseX - 0.90, y: 1.36, z: baseZ + 0.08, yaw: -0.18, ...launch },
-        // 5. 중간 오른쪽 휴식 발판
-        { tier: 'mid', x: baseX + 0.32, y: 1.67, z: baseZ + 0.08, yaw: -0.48, ...launch },
-        // 6. 하단 원통 숨숨집 지붕
-        { tier: 'mid', x: baseX + 0.02, y: 1.36, z: baseZ + 0.24, yaw: -0.35, ...launch }
+        toWorld(-0.90, 1.36,  0.08, -0.18),
+        toWorld( 0.32, 1.67,  0.08, -0.46),
+        toWorld( 0.02, 1.36,  0.24, -0.32)
       ];
 
       const pool = tier === 'top' ? topSpots : midSpots;
-      return pool[Math.floor(Math.random() * pool.length)];
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      return Object.assign(chosen, launch);
     }
 
-    function startTowerJumpUp(preferredTier = null) {
+    function startTowerJumpUp(preferredTier = null, preferredTowerIdx = null) {
       const jp = scene3D.jump;
       if (!scene3D.ready || !scene3D.catRig) return;
       if (jp.phase !== 'floor' && jp.phase !== 'onTower') return;
-      const spot = getTowerJumpTarget(preferredTier);
+      const spot = getTowerJumpTarget(preferredTier, preferredTowerIdx);
       jp.tier = spot.tier;
+      jp.towerIndex = spot.towerIndex;
       jp.goingUp = true;
       jp.endPos = { x: spot.x, y: spot.y, z: spot.z };
       jp.endYaw = spot.yaw;
       jp.pendingAction = null;
 
       if (jp.phase === 'onTower') {
-        // 이미 중간 발판 위에서 꼭대기로 2단 점프!
         const tNow = scene3D.clock ? scene3D.clock.elapsedTime : 0;
         jp.startPos = { x: scene3D.catPos.x, y: scene3D.catRig.root.position.y, z: scene3D.catPos.z };
         jp.arcPeakY = Math.max(jp.startPos.y, spot.y) + 0.45;
@@ -5756,15 +6297,16 @@
         }
       }
 
-      // 장난감 모드 추적 & 바닥 자율 산책 (바닥에 있을 때만)
+      // 장난감 모드 추적 & 바닥 자율 산책 (방 크기 Lv.1~4에 맞춰 자유롭게 산책)
       if (jp.phase === 'floor') {
+        const wBounds = getRoomWalkBounds();
         if (interactMode === 'toy' && scene3D.pointer3D) {
           const toyDist = Math.hypot(scene3D.pointer3D.x - scene3D.catPos.x, scene3D.pointer3D.z - scene3D.catPos.z);
           if (toyDist > 1.05) {
             const ang = Math.atan2(scene3D.pointer3D.x - scene3D.catPos.x, scene3D.pointer3D.z - scene3D.catPos.z);
             scene3D.targetPos = {
-              x: Math.max(-1.65, Math.min(1.35, scene3D.pointer3D.x - Math.sin(ang) * 0.65)),
-              z: Math.max(-0.95, Math.min(1.55, scene3D.pointer3D.z - Math.cos(ang) * 0.65))
+              x: Math.max(wBounds.minX, Math.min(wBounds.maxX, scene3D.pointer3D.x - Math.sin(ang) * 0.65)),
+              z: Math.max(wBounds.minZ, Math.min(wBounds.maxZ, scene3D.pointer3D.z - Math.cos(ang) * 0.65))
             };
             scene3D.targetYaw = ang;
           } else {
@@ -5773,16 +6315,10 @@
         } else if (state.mood === 'happy' && interactMode === 'none' && !isEating && !isPetting && idlePose === 'sit') {
           if (t >= ai.nextWanderAt && !scene3D.isWalking) {
             ai.nextWanderAt = t + 14 + Math.random() * 14;
-            const spots = [
-              { x:  0.05, z:  0.42, yaw:  0.12 },
-              { x: -0.68, z:  0.12, yaw:  0.42 },
-              { x:  0.72, z:  0.55, yaw: -0.35 },
-              { x: -0.18, z:  0.98, yaw:  0.04 },
-              { x:  0.48, z: -0.18, yaw: -0.22 }
-            ];
-            const pick = spots[Math.floor(Math.random() * spots.length)];
-            scene3D.targetPos = { x: pick.x, z: pick.z };
-            scene3D.targetYaw = pick.yaw;
+            const rx = wBounds.minX + 0.35 + Math.random() * Math.max(0.5, wBounds.maxX - wBounds.minX - 0.7);
+            const rz = wBounds.minZ + 0.55 + Math.random() * Math.max(0.5, wBounds.maxZ - wBounds.minZ - 0.9);
+            scene3D.targetPos = { x: rx, z: rz };
+            scene3D.targetYaw = (Math.random() - 0.5) * 0.9;
             ai.sniffUntil = t + 4.5;
           }
         }
@@ -6213,9 +6749,228 @@
         rig.contactShadow.material.opacity = jumpAirAmt > 0.1 ? 0.14 : 0.78;
       }
 
+      // ===== 9.5. 사용자가 추가한 동료 도트 고양이들 자율 행동 & 캣타워 점프 루프 =====
+      if (scene3D.extraCatActors && scene3D.extraCatActors.length > 0 && state.onboarded) {
+        const bounds = getRoomWalkBounds();
+        const winIdNow = state.equipped.window || 'win_default';
+        const tintHex = winIdNow === 'win_sunset' ? 0xfff0e0 : (winIdNow === 'win_rain' ? 0xe2eaf8 : ((winIdNow === 'win_snow' || winIdNow === 'win_city') ? 0xd8e2f8 : 0xffffff));
+
+        scene3D.extraCatActors.forEach((actor, ai) => {
+          const erig = actor.rig;
+          const ejp = actor.jump;
+          const ePet = now < actor.petUntil;
+          const eMeow = now < actor.meowUntil;
+          let eCrouch = 0, eAir = 0, eLand = 0;
+
+          // 자율 산책 / 포즈 전환 / 랜덤 캣타워 점프
+          if (ejp.phase === 'floor' && !ePet) {
+            if (interactMode === 'toy') {
+              const tx = Math.max(bounds.minX, Math.min(bounds.maxX, scene3D.pointer3D.x + (ai % 2 === 0 ? 0.65 : -0.65)));
+              const tz = Math.max(bounds.minZ, Math.min(bounds.maxZ, scene3D.pointer3D.z + 0.35));
+              actor.targetPos = { x: tx, z: tz };
+              actor.pose = 'sit';
+            } else if (t >= actor.nextJumpAt && state.mood === 'happy' && scene3D.towerSlots && scene3D.towerSlots.length > 0) {
+              const prefTower = ai % scene3D.towerSlots.length;
+              const spot = getTowerJumpTarget(null, prefTower);
+              ejp.tier = spot.tier;
+              ejp.towerIndex = spot.towerIndex;
+              ejp.goingUp = true;
+              ejp.endPos = { x: spot.x, y: spot.y, z: spot.z };
+              ejp.endYaw = spot.yaw;
+              ejp.phase = 'approaching';
+              actor.pose = 'sit';
+              actor.targetPos = { x: spot.launchX, z: spot.launchZ };
+              actor.targetYaw = Math.atan2(spot.x - spot.launchX, spot.z - spot.launchZ);
+              actor.nextJumpAt = t + 24 + Math.random() * 20;
+            } else if (t >= actor.nextWanderAt && !actor.isWalking) {
+              const rx = bounds.minX + 0.25 + Math.random() * Math.max(0.4, bounds.maxX - bounds.minX - 0.5);
+              const rz = bounds.minZ + 0.45 + Math.random() * Math.max(0.4, bounds.maxZ - bounds.minZ - 0.7);
+              actor.targetPos = { x: rx, z: rz };
+              actor.targetYaw = (Math.random() - 0.5) * 1.1;
+              actor.pose = 'sit';
+              actor.nextWanderAt = t + 8 + Math.random() * 10;
+            } else if (t >= actor.nextPoseAt && !actor.isWalking) {
+              const poses = ['sit', 'groom', 'loaf', 'doze', 'stretch'];
+              actor.pose = poses[Math.floor(Math.random() * poses.length)];
+              actor.nextPoseAt = t + 9 + Math.random() * 9;
+            }
+          } else if (ejp.phase === 'onTower' && t >= ejp.stayUntil && !ePet) {
+            const lx = bounds.minX + 0.4 + Math.random() * Math.max(0.4, bounds.maxX - bounds.minX - 0.8);
+            const lz = Math.max(bounds.minZ + 0.6, Math.min(bounds.maxZ - 0.4, 0.35 + (Math.random() - 0.5) * 0.9));
+            const ly = getFloorHeightAt(lx, lz);
+            ejp.goingUp = false;
+            ejp.startPos = { x: actor.pos.x, y: erig.root.position.y, z: actor.pos.z };
+            ejp.endPos = { x: lx, y: ly, z: lz };
+            ejp.endYaw = (Math.random() - 0.5) * 0.8;
+            ejp.arcPeakY = Math.max(ejp.startPos.y, ly) + 0.38;
+            ejp.phase = 'crouching';
+            ejp.phaseStart = t;
+            ejp.phaseDur = 0.38;
+          }
+
+          // 물리 이동 및 점프 포물선
+          if (ejp.phase === 'crouching') {
+            actor.isWalking = false;
+            const u = Math.min(1, (t - ejp.phaseStart) / Math.max(0.05, ejp.phaseDur));
+            eCrouch = Math.sin(u * Math.PI * 0.5);
+            const aimY = Math.atan2(ejp.endPos.x - actor.pos.x, ejp.endPos.z - actor.pos.z);
+            actor.yaw += wrapAngle(aimY - actor.yaw) * Math.min(1, dt * 9);
+            if (u >= 1) {
+              ejp.phase = 'jumping';
+              ejp.phaseStart = t;
+              ejp.phaseDur = ejp.goingUp ? 0.62 : 0.54;
+              ejp.startPos = { x: actor.pos.x, y: erig.root.position.y, z: actor.pos.z };
+              ejp.arcPeakY = Math.max(ejp.startPos.y, ejp.endPos.y) + (ejp.goingUp ? 0.55 : 0.32);
+            }
+          } else if (ejp.phase === 'jumping') {
+            actor.isWalking = false;
+            eAir = 1.0;
+            const u = Math.min(1, (t - ejp.phaseStart) / Math.max(0.05, ejp.phaseDur));
+            const omt = 1 - u;
+            const ctrlY = 2.0 * ejp.arcPeakY - 0.5 * (ejp.startPos.y + ejp.endPos.y);
+            actor.pos.x = ejp.startPos.x + (ejp.endPos.x - ejp.startPos.x) * u;
+            actor.pos.z = ejp.startPos.z + (ejp.endPos.z - ejp.startPos.z) * u;
+            const curY = omt * omt * ejp.startPos.y + 2 * omt * u * ctrlY + u * u * ejp.endPos.y;
+            erig.root.position.set(actor.pos.x, curY, actor.pos.z);
+            erig.root.rotation.y = actor.yaw;
+            if (u >= 1) {
+              ejp.phase = 'landing';
+              ejp.phaseStart = t;
+              ejp.phaseDur = 0.25;
+              actor.pos.x = ejp.endPos.x;
+              actor.pos.z = ejp.endPos.z;
+              actor.targetPos = { x: ejp.endPos.x, z: ejp.endPos.z };
+              actor.targetYaw = ejp.endYaw;
+              erig.root.position.set(ejp.endPos.x, ejp.endPos.y, ejp.endPos.z);
+            }
+          } else if (ejp.phase === 'landing') {
+            actor.isWalking = false;
+            const u = Math.min(1, (t - ejp.phaseStart) / Math.max(0.05, ejp.phaseDur));
+            eLand = Math.sin(u * Math.PI);
+            erig.root.position.set(ejp.endPos.x, ejp.endPos.y, ejp.endPos.z);
+            if (u >= 1) {
+              if (ejp.goingUp) {
+                ejp.phase = 'onTower';
+                ejp.stayUntil = t + 14 + Math.random() * 14;
+                actor.pose = Math.random() < 0.5 ? 'loaf' : 'sit';
+              } else {
+                ejp.phase = 'floor';
+                actor.nextJumpAt = t + 22 + Math.random() * 18;
+                actor.nextWanderAt = t + 5 + Math.random() * 6;
+              }
+            }
+          } else if (ejp.phase === 'onTower') {
+            actor.isWalking = false;
+            erig.root.position.set(actor.pos.x, ejp.endPos.y, actor.pos.z);
+            erig.root.rotation.y = actor.yaw;
+          } else {
+            const dx = actor.targetPos.x - actor.pos.x;
+            const dz = actor.targetPos.z - actor.pos.z;
+            const dist = Math.hypot(dx, dz);
+            actor.isWalking = dist > 0.06;
+            if (actor.isWalking) {
+              const spd = Math.min(0.95, Math.max(0.28, dist * 1.45));
+              actor.walkSpeed += (spd - actor.walkSpeed) * Math.min(1, dt * 6.0);
+              const wYaw = Math.atan2(dx, dz);
+              actor.yaw += wrapAngle(wYaw - actor.yaw) * Math.min(1, dt * 6.0);
+              const step = Math.min(dist, actor.walkSpeed * dt);
+              actor.pos.x += (dx / dist) * step;
+              actor.pos.z += (dz / dist) * step;
+              actor.walkCycle += dt * (4.0 + actor.walkSpeed * 4.5);
+            } else {
+              actor.walkSpeed *= 0.85;
+              actor.yaw += wrapAngle(actor.targetYaw - actor.yaw) * Math.min(1, dt * 4.0);
+              if (ejp.phase === 'approaching') {
+                ejp.phase = 'crouching';
+                ejp.phaseStart = t;
+                ejp.phaseDur = 0.48;
+                ejp.startPos = { x: actor.pos.x, y: getFloorHeightAt(actor.pos.x, actor.pos.z), z: actor.pos.z };
+              }
+            }
+            const gy = getFloorHeightAt(actor.pos.x, actor.pos.z);
+            erig.root.position.x = actor.pos.x;
+            erig.root.position.z = actor.pos.z;
+            erig.root.position.y += (gy - erig.root.position.y) * Math.min(1, dt * 10);
+            erig.root.rotation.y = actor.yaw;
+          }
+
+          // 눈 깜빡임 & 귀 쫑긋
+          if (t >= actor.nextBlinkAt) {
+            actor.blinkStartAt = t;
+            actor.blinkDur = 0.20 + Math.random() * 0.14;
+            actor.nextBlinkAt = t + 2.2 + Math.random() * 4.5;
+          }
+          const eBlinking = (t - actor.blinkStartAt >= 0 && t - actor.blinkStartAt < actor.blinkDur);
+          if (t >= actor.nextTwitchAt) {
+            actor.twitchStartAt = t;
+            actor.twitchSide = Math.random() < 0.5 ? -1 : 1;
+            actor.nextTwitchAt = t + 2.8 + Math.random() * 5.2;
+          }
+          const eTwitch = (t - actor.twitchStartAt >= 0 && t - actor.twitchStartAt < 0.15) ? actor.twitchSide : 0;
+
+          actor.tailPhase += dt * (actor.isWalking ? 3.2 : 1.5);
+          if (actor.pose === 'groom') actor.groomPhase += dt * 3.0;
+
+          let ePose = actor.pose;
+          let eFrame = 0;
+          if (eAir > 0.1) ePose = 'jump';
+          else if (eCrouch > 0.1) { ePose = 'crouch'; eFrame = Math.floor(t * 8) % 2; }
+          else if (actor.isWalking) { ePose = 'walk'; eFrame = Math.floor(actor.walkCycle * 1.15) & 3; }
+          else if (actor.pose === 'groom') eFrame = Math.floor(actor.groomPhase * 1.4) % 2;
+          else if (actor.pose === 'stretch') eFrame = Math.sin(t * 1.3 + ai) > 0.35 ? 1 : 0;
+
+          let eEye = 'open';
+          if (ePose === 'doze') eEye = 'closed';
+          else if (ePet || ePose === 'groom' || ePose === 'stretch') eEye = 'happy';
+          else if (eAir > 0.1 || eCrouch > 0.1 || interactMode === 'toy') eEye = 'wide';
+          else if (eBlinking) eEye = 'closed';
+
+          erig.applyFrame({
+            pose: ePose,
+            frame: eFrame,
+            tailFrame: Math.floor(actor.tailPhase * 0.95) % 3,
+            eyeMode: eEye,
+            mouthOpen: eMeow,
+            earTwitch: eTwitch,
+            earFlat: false,
+            crown: false,
+            blush: ePet || ePose === 'groom' || ePose === 'doze',
+            dirty: false,
+            breath: Math.sin(t * 1.8 + ai * 1.7) > 0.25 ? 1 : 0
+          });
+
+          // 빌보드 & 좌우 반전 & 점프 탄성
+          const cDx = scene3D.camera.position.x - erig.root.position.x;
+          const cDz = scene3D.camera.position.z - erig.root.position.z;
+          const bYaw = Math.atan2(cDx, cDz);
+          erig.spritePivot.rotation.set(0, bYaw - erig.root.rotation.y, 0);
+
+          const cRx = Math.cos(bYaw), cRz = -Math.sin(bYaw);
+          const sDot = Math.sin(actor.yaw) * cRx + Math.cos(actor.yaw) * cRz;
+          const isSide = (ePose === 'walk' || ePose === 'jump' || ePose === 'crouch' || ePose === 'stretch');
+          if (Math.abs(sDot) > 0.14 && isSide) erig.facingDir = sDot < 0 ? -1 : 1;
+          const fx = isSide ? erig.facingDir : 1;
+          const sq = eCrouch * 0.12 + eLand * 0.14 - eAir * 0.08;
+          const pBob = ePet ? Math.sin(t * 14.0) * 0.032 : 0;
+          erig.spriteMesh.scale.set(fx * (1.0 + sq), 1.0 - sq * 0.85, 1.0);
+          erig.spriteMesh.position.y = 0.568 - sq * 0.08;
+          erig.spriteMesh.rotation.z = pBob + (eAir > 0 ? (ejp.goingUp ? 0.14 : -0.14) * fx : 0);
+          erig.spriteMat.color.setHex(tintHex);
+          if (erig.contactShadow) {
+            erig.contactShadow.material.opacity = eAir > 0.1 ? 0.14 : 0.74;
+          }
+        });
+      }
+
       // ===== 10. 환경 디테일 애니메이션 =====
-      if (scene3D.curtainL) scene3D.curtainL.rotation.z = Math.sin(t * 0.85) * 0.024;
-      if (scene3D.curtainR) scene3D.curtainR.rotation.z = -Math.sin(t * 0.85 + 1.0) * 0.024;
+      if (scene3D.curtainsList && scene3D.curtainsList.length) {
+        scene3D.curtainsList.forEach(c => {
+          c.mesh.rotation.z = c.side * Math.sin(t * 0.85 + c.phase) * 0.024;
+        });
+      } else {
+        if (scene3D.curtainL) scene3D.curtainL.rotation.z = Math.sin(t * 0.85) * 0.024;
+        if (scene3D.curtainR) scene3D.curtainR.rotation.z = -Math.sin(t * 0.85 + 1.0) * 0.024;
+      }
 
       if (scene3D.clockHourHand && scene3D.clockMinHand) {
         const d = new Date();
@@ -6255,7 +7010,7 @@
       scene3D.weatherParticles.forEach(p => {
         if (p.userData.type === 'cloud') {
           p.position.x += dt * p.userData.spd;
-          if (p.position.x > 1.8) p.position.x = -3.0;
+          if (p.position.x > 4.2) p.position.x = -6.2;
         } else if (p.userData.type === 'rain') {
           p.position.y -= dt * p.userData.spd;
           if (p.position.y < 0.6) p.position.y = 3.6;
@@ -6320,33 +7075,37 @@
         scene3D.laserPointLight.visible = false;
       }
 
-      // ===== 11. 도트 거실 & 대형 캣타워 3D 카메라 추적 =====
+      // ===== 11. 방 크기(Lv.1~4) 연동 도트 거실 & 멀티 캣타워 3D 카메라 추적 =====
+      const spec = getRoomSpec();
       const cx = rig.root.position.x;
       const cy = rig.root.position.y;
       const cz = rig.root.position.z;
       const onOrJumpingTower = (jp.phase === 'onTower' || jp.phase === 'jumping' || jp.phase === 'landing' || jp.phase === 'crouching');
+      const hasMultiTowers = (state.towerCount || 1) >= 2;
+      const baseLookX = hasMultiTowers ? 0.05 : 0.24;
 
       const presets = [
-        { pos: [cx * 0.20 + 0.16, 1.84 + cy * 0.42, cz * 0.20 + 4.98], look: [cx * 0.26 + 0.24, 1.36 + cy * 0.52, cz * 0.24 - 0.36] },
+        { pos: [cx * 0.16 + (hasMultiTowers ? 0.04 : 0.16), spec.camY + cy * 0.36, cz * 0.16 + spec.camZ], look: [cx * 0.22 + baseLookX, spec.lookY + cy * 0.45, cz * 0.20 - 0.36 - (spec.level - 1) * 0.32] },
         { pos: [cx - (onOrJumpingTower ? 0.34 : -0.06), 0.92 + cy * 0.96, cz + 2.04], look: [cx, 0.56 + cy * 0.96, cz + 0.04] },
-        { pos: [0.36, 2.38, 6.28], look: [0.10, 1.38, -0.55] }
+        { pos: [0.22, spec.wideCamY, spec.wideCamZ], look: [0.05, spec.lookY + 0.08, -0.55 - (spec.level - 1) * 0.42] }
       ];
       let cp = presets[scene3D.camPreset] || presets[0];
       if (scene3D.camPreset === 0 && state.mood === 'corner') {
-        cp = { pos: [-0.55, 1.72, 4.10], look: [-1.55, 0.62, -1.05] };
+        cp = { pos: [-0.55, 1.72, 4.10 + (spec.level - 1) * 0.6], look: [-1.55, 0.62, -1.05] };
       } else if (scene3D.camPreset === 0 && isPetting) {
         cp = { pos: [cx + (onOrJumpingTower ? -0.34 : 0.08), 0.98 + cy * 0.88, cz + 2.12], look: [cx, 0.50 + cy * 0.92, cz + 0.08] };
       } else if (scene3D.camPreset === 0 && onOrJumpingTower) {
-        cp = { pos: [0.64, Math.min(3.38, 1.88 + cy * 0.56), 4.28], look: [cx * 0.72 + 0.24, Math.min(3.12, 1.04 + cy * 0.76), cz * 0.72] };
+        cp = { pos: [cx * 0.55, Math.min(3.48, spec.camY + 0.12 + cy * 0.52), spec.camZ - 0.55], look: [cx * 0.78, Math.min(3.14, 1.06 + cy * 0.74), cz * 0.74] };
       }
 
-      const desiredCamX = cp.pos[0] + scene3D.camAngleOffset * 2.0;
+      const panScale = 2.0 + (spec.level - 1) * 1.15;
+      const desiredCamX = cp.pos[0] + scene3D.camAngleOffset * panScale;
       const desiredCamY = Math.max(0.46, cp.pos[1] + scene3D.camTiltOffset * 1.1);
       scene3D.camera.position.x += (desiredCamX - scene3D.camera.position.x) * Math.min(1, dt * 4.2);
       scene3D.camera.position.y += (desiredCamY - scene3D.camera.position.y) * Math.min(1, dt * 4.2);
       scene3D.camera.position.z += (cp.pos[2] - scene3D.camera.position.z) * Math.min(1, dt * 4.2);
 
-      const lookV = new THREE.Vector3(cp.look[0], cp.look[1], cp.look[2]);
+      const lookV = new THREE.Vector3(cp.look[0] + scene3D.camAngleOffset * (spec.level - 1) * 0.55, cp.look[1], cp.look[2]);
       scene3D.lookTarget.lerp(lookV, Math.min(1, dt * 4.5));
       scene3D.camera.lookAt(scene3D.lookTarget);
 
@@ -6392,6 +7151,7 @@
 
     function projectPointerTo3D(ndc) {
       if (!scene3D.ready) return;
+      const bounds = getRoomWalkBounds();
       scene3D.raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), scene3D.camera);
       const planeZ = state.equipped.toy === 'toy_laser'
         ? new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.03)
@@ -6399,9 +7159,9 @@
       const hit = new THREE.Vector3();
       if (scene3D.raycaster.ray.intersectPlane(planeZ, hit)) {
         scene3D.pointer3D.set(
-          Math.max(-2.2, Math.min(2.2, hit.x)),
-          Math.max(0.18, Math.min(2.3, hit.y)),
-          Math.max(-1.4, Math.min(2.0, hit.z))
+          Math.max(bounds.minX, Math.min(bounds.maxX, hit.x)),
+          Math.max(0.18, Math.min(2.6, hit.y)),
+          Math.max(bounds.minZ, Math.min(bounds.maxZ, hit.z))
         );
       }
     }
@@ -6411,6 +7171,7 @@
       scene3D.raycaster.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), scene3D.camera);
       const targets = [];
       if (scene3D.catRig) targets.push(scene3D.catRig.root);
+      if (scene3D.extraCatGroup) targets.push(scene3D.extraCatGroup);
       if (scene3D.bowlGroup) targets.push(scene3D.bowlGroup);
       if (scene3D.towerGroup) targets.push(scene3D.towerGroup);
       scene3D.cobwebMeshes.forEach(m => targets.push(m));
@@ -6454,6 +7215,23 @@
         petCat();
         return;
       }
+      if (hit && hit.type === 'extraCat') {
+        const cid = hit.object.userData.extraCatId;
+        const actor = scene3D.extraCatActors.find(a => a.id === cid);
+        if (actor) {
+          const nowMs = performance.now();
+          actor.petUntil = nowMs + 2500;
+          actor.meowStartAt = nowMs;
+          actor.meowUntil = nowMs + 480;
+          spawnParticle(ndc.localX, ndc.localY, '💛');
+          catAudio.setPurr(true);
+          catAudio.playMeow(Math.random() < 0.5 ? 'chirp' : 'happy');
+          const msgs = ['그르릉~ 나도 쓰다듬어 줘서 행복해 💛', '야옹~ 새 방이랑 캣타워가 너무 좋아 🐾', '골골골~ 같이 노니까 신난다냥 ✨'];
+          showSpeech(`${actor.name}: ${msgs[Math.floor(Math.random() * msgs.length)]}`);
+          setTimeout(() => { if (!scene3D.isStroking && performance.now() > scene3D.petHoldUntil) catAudio.setPurr(false); }, 2300);
+        }
+        return;
+      }
       if (hit && hit.type === 'tower') {
         if (state.mood !== 'happy') {
           catAudio.playMeow('sulky');
@@ -6461,13 +7239,13 @@
           return;
         }
         const jp = scene3D.jump;
-        const hasGrad = state.graduatedCats && state.graduatedCats.length > 0;
+        const clickedTowerIdx = typeof hit.object.userData.towerIndex === 'number' ? hit.object.userData.towerIndex : 0;
         spawnParticle(ndc.localX, ndc.localY, '🐾');
         if (jp.phase === 'floor') {
-          startTowerJumpUp();
+          startTowerJumpUp(null, clickedTowerIdx);
           showSpeech('영차! 캣타워로 점프한다냥~ 🐾');
-        } else if (jp.phase === 'onTower' && jp.tier === 'mid' && !hasGrad) {
-          startTowerJumpUp('top');
+        } else if (jp.phase === 'onTower' && (jp.tier === 'mid' || jp.towerIndex !== clickedTowerIdx)) {
+          startTowerJumpUp('top', clickedTowerIdx);
           showSpeech('더 높은 꼭대기로 점프!! 🐾');
         } else if (jp.phase === 'onTower') {
           catAudio.playMeow('chirp');
@@ -6545,13 +7323,14 @@
           const ndc = getPointerNDC(e);
           const floorHit = raycast3DObject(ndc, true);
           if (floorHit && floorHit.type === 'floor') {
-            const tx = Math.max(-1.65, Math.min(1.25, floorHit.point.x));
-            const tz = Math.max(-1.05, Math.min(1.65, floorHit.point.z));
+            const bounds = getRoomWalkBounds();
+            const tx = Math.max(bounds.minX, Math.min(bounds.maxX, floorHit.point.x));
+            const tz = Math.max(bounds.minZ, Math.min(bounds.maxZ, floorHit.point.z));
             const callYaw = Math.atan2(0.05 - tx, 3.2 - tz) * 0.45;
             idlePose = 'sit';
             if (scene3D.jump && scene3D.jump.phase === 'onTower') {
               scene3D.jump.pendingAction = { x: tx, z: tz, yaw: callYaw };
-              startTowerJumpDown({ x: Math.max(-0.5, Math.min(1.0, tx)), z: Math.max(-0.2, Math.min(0.85, tz)) }, callYaw);
+              startTowerJumpDown({ x: Math.max(bounds.minX, Math.min(bounds.maxX, tx)), z: Math.max(bounds.minZ, Math.min(bounds.maxZ, tz)) }, callYaw);
             } else {
               if (scene3D.jump && scene3D.jump.phase === 'approaching') scene3D.jump.phase = 'floor';
               scene3D.targetPos = { x: tx, z: tz };
@@ -6819,8 +7598,15 @@
 
       // 상단 글래스 배지
       const badges = [];
+      const totalCats = getTotalCatCount();
+      const maxTowers = getMaxAllowedTowers();
+      const curRoomSpec = getRoomSpec();
       if (state.onboarded) {
-        badges.push(`<div class="glass-badge">${g.stage === 4 ? '👑' : '🐾'} ${escapeHtml(state.activeCat.name)} · ${breed.name}</div>`);
+        const extraTxt = totalCats > 1 ? ` 외 ${totalCats - 1}마리` : '';
+        badges.push(`<div class="glass-badge">${g.stage === 4 ? '👑' : '🐾'} ${escapeHtml(state.activeCat.name)} · ${breed.name}${extraTxt}</div>`);
+        if ((state.towerCount || 1) > 1 || curRoomSpec.level > 1) {
+          badges.push(`<div class="glass-badge">🗼 캣타워 ${state.towerCount || 1}개 · 🏠 ${curRoomSpec.name}</div>`);
+        }
       } else {
         badges.push(`<div class="glass-badge">🐾 함께할 고양이 품종을 선택해 주세요</div>`);
       }
@@ -6842,6 +7628,30 @@
         badges.push(`<div class="glass-badge">💤 꾸벅꾸벅 조는 중</div>`);
       }
       document.getElementById('roomTopBadges').innerHTML = badges.join('');
+
+      // 다묘 추가 · 캣타워 증설 · 방 크기 확장 컨트롤 바 동기화
+      const addCatBtn = document.getElementById('btnOpenAddCat');
+      const addCatLbl = document.getElementById('addCatBtnLabel');
+      if (addCatBtn && addCatLbl) {
+        addCatLbl.textContent = `고양이 추가 (${totalCats}/${MAX_TOTAL_CATS})`;
+        addCatBtn.disabled = totalCats >= MAX_TOTAL_CATS;
+      }
+      const towerCnt = Math.max(1, Math.min(maxTowers, Number(state.towerCount || 1)));
+      const towerLbl = document.getElementById('towerCountLabel');
+      const towerPill = document.getElementById('towerControlPill');
+      const btnTMinus = document.getElementById('btnTowerMinus');
+      const btnTPlus = document.getElementById('btnTowerPlus');
+      if (towerLbl) towerLbl.textContent = `${towerCnt} / ${maxTowers}개`;
+      if (towerPill) towerPill.classList.toggle('can-add', towerCnt < maxTowers);
+      if (btnTMinus) btnTMinus.disabled = towerCnt <= 1;
+      if (btnTPlus) btnTPlus.disabled = towerCnt >= MAX_CAT_TOWERS;
+
+      const roomLbl = document.getElementById('roomLevelLabel');
+      const btnRMinus = document.getElementById('btnRoomMinus');
+      const btnRPlus = document.getElementById('btnRoomPlus');
+      if (roomLbl) roomLbl.textContent = curRoomSpec.short;
+      if (btnRMinus) btnRMinus.disabled = curRoomSpec.level <= 1;
+      if (btnRPlus) btnRPlus.disabled = curRoomSpec.level >= 4;
 
       // 밥그릇 준비 안내
       document.getElementById('bowlReadyTag').style.display = canFeedToday() ? 'block' : 'none';
@@ -6868,7 +7678,7 @@
                   onclick="selectToyFromRack('${t.id}')">${t.ico}</button>`;
       }).join('');
 
-      // 성장·상태 정보
+      // 성장·상태 정보 + 함께 사는 고양이 멤버 칩
       document.getElementById('catNameLabel').textContent = state.activeCat.name;
       document.getElementById('catStageBadge').textContent = g.label;
       const periodText = (state.activeCat.startDate && state.activeCat.endDate)
@@ -6876,6 +7686,27 @@
         : '';
       document.getElementById('catGrowthText').textContent = `${periodText}${state.activeCat.fedDays}/${state.activeCat.targetDays}일 (${g.pct}%)`;
       document.getElementById('growthBarFill').style.width = `${g.pct}%`;
+
+      const rosterEl = document.getElementById('catRosterList');
+      if (rosterEl && state.onboarded) {
+        const extraList = Array.isArray(state.extraCats) ? state.extraCats : [];
+        const chips = [];
+        chips.push(`
+          <div class="cat-chip main-cat" onclick="petCatFromRoster('main')" title="대표 고양이 쓰다듬기">
+            <span class="cat-chip-ico">${buildMiniBreedSVG(chosenId)}</span>
+            <span><b>${escapeHtml(state.activeCat.name)}</b> · ${breed.name}</span>
+          </div>`);
+        extraList.forEach(ec => {
+          const eb = CAT_BREEDS.find(b => b.id === ec.breedId) || CAT_BREEDS[0];
+          chips.push(`
+            <div class="cat-chip" onclick="petCatFromRoster('${ec.id}')" title="${escapeHtml(ec.name)} 쓰다듬기">
+              <span class="cat-chip-ico">${buildMiniBreedSVG(ec.breedId)}</span>
+              <span><b>${escapeHtml(ec.name)}</b> · ${eb.name}</span>
+              <button class="cat-chip-del" onclick="event.stopPropagation(); removeExtraCat('${ec.id}')" title="방에서 내보내기">✕</button>
+            </div>`);
+        });
+        rosterEl.innerHTML = chips.join('');
+      }
 
       const moodMap = { happy: '행복 😊', sulky: '시무룩 😿', corner: '방구석 행 💢' };
       document.getElementById('moodStat').textContent = moodMap[state.mood];
@@ -7227,6 +8058,168 @@
       document.getElementById('adoptModal').classList.remove('open');
       saveState();
       renderAll();
+    }
+
+    /* --- 원하는 고양이 따로 추가 / 삭제 · 캣타워 증설 · 방 크기 확장 핸들러 --- */
+    const EXTRA_CAT_SUGGEST_NAMES = ['코코', '보리', '구름', '나비', '루나', '별이', '초코', '두부'];
+
+    function openAddCatModal() {
+      if (!state.onboarded) {
+        showToast('먼저 첫 번째 고양이를 입양해 주세요!');
+        return;
+      }
+      if (getTotalCatCount() >= MAX_TOTAL_CATS) {
+        showToast(`고양이는 최대 ${MAX_TOTAL_CATS}마리까지 함께 살 수 있어요!`);
+        return;
+      }
+      // 아직 방에 없는 품종을 기본 추천으로 자동 선택
+      const usedBreeds = new Set([state.initialBreedId || state.activeCat.breedId, ...(state.extraCats || []).map(c => c.breedId)]);
+      const nextBreed = CAT_BREEDS.find(b => !usedBreeds.has(b.id)) || CAT_BREEDS[0];
+      selectedBreedForAddCat = nextBreed.id;
+
+      const usedNames = new Set([state.activeCat.name, ...(state.extraCats || []).map(c => c.name)]);
+      const suggestName = EXTRA_CAT_SUGGEST_NAMES.find(n => !usedNames.has(n)) || nextBreed.name;
+      document.getElementById('addCatName').value = suggestName;
+      renderAddCatBreedGrid();
+      document.getElementById('addCatModal').classList.add('open');
+    }
+
+    function closeAddCatModal() {
+      document.getElementById('addCatModal').classList.remove('open');
+    }
+
+    function renderAddCatBreedGrid() {
+      document.getElementById('addCatBreedGrid').innerHTML = CAT_BREEDS.map(b => `
+        <div class="breed-card ${b.id === selectedBreedForAddCat ? 'selected' : ''}" onclick="pickAddCatBreed('${b.id}')">
+          <div style="width:54px; height:54px; margin:0 auto 4px;">${buildMiniBreedSVG(b.id)}</div>
+          <div style="font-weight:700;">${b.name}</div>
+        </div>
+      `).join('');
+    }
+
+    function pickAddCatBreed(id) {
+      selectedBreedForAddCat = id;
+      renderAddCatBreedGrid();
+    }
+
+    function confirmAddCat() {
+      if (getTotalCatCount() >= MAX_TOTAL_CATS) {
+        closeAddCatModal();
+        showToast(`최대 ${MAX_TOTAL_CATS}마리까지 추가할 수 있어요!`);
+        return;
+      }
+      const breed = CAT_BREEDS.find(b => b.id === selectedBreedForAddCat) || CAT_BREEDS[0];
+      const name = (document.getElementById('addCatName').value || '').trim() || breed.name;
+      if (!Array.isArray(state.extraCats)) state.extraCats = [];
+      state.extraCats.push({
+        id: 'cat_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name,
+        breedId: breed.id
+      });
+      closeAddCatModal();
+      catAudio.unlock();
+      catAudio.playMeow('happy');
+      saveState();
+      renderAll();
+
+      const maxT = getMaxAllowedTowers();
+      const canAddTower = (state.towerCount || 1) < maxT;
+      showSpeech(`${name}: 안녕! 나도 이 도트 방에서 같이 살게 냥~ 🐾`);
+      showToast(canAddTower
+        ? `🐱 ${name}(${breed.name}) 입주 완료! 이제 🗼 캣타워도 ${maxT}개까지 늘릴 수 있어요!`
+        : `🐱 ${name}(${breed.name})가 방에 합류했어요! 🐾`);
+    }
+
+    function removeExtraCat(catId) {
+      if (!Array.isArray(state.extraCats)) return;
+      const target = state.extraCats.find(c => c.id === catId);
+      state.extraCats = state.extraCats.filter(c => c.id !== catId);
+      // 고양이 수가 줄면 최대 허용 캣타워 수에 맞춰 정리
+      const maxT = getMaxAllowedTowers();
+      if ((state.towerCount || 1) > maxT) {
+        state.towerCount = maxT;
+      }
+      saveState();
+      renderAll();
+      if (target) showToast(`${target.name}가 잠깐 외출했어요. 언제든 다시 추가할 수 있어요!`);
+    }
+
+    function petCatFromRoster(catId) {
+      catAudio.unlock();
+      if (catId === 'main') {
+        scene3D.petHoldUntil = performance.now() + 2100;
+        catAudio.setPurr(state.mood !== 'corner');
+        petCat();
+        setTimeout(() => { if (!scene3D.isStroking && performance.now() > scene3D.petHoldUntil) catAudio.setPurr(false); }, 2000);
+        return;
+      }
+      const actor = scene3D.extraCatActors.find(a => a.id === catId);
+      if (actor) {
+        const nowMs = performance.now();
+        actor.petUntil = nowMs + 2500;
+        actor.meowStartAt = nowMs;
+        actor.meowUntil = nowMs + 480;
+        catAudio.setPurr(true);
+        catAudio.playMeow('chirp');
+        showSpeech(`${actor.name}: 그르릉~ 이름 불러줘서 고마워 야옹 💛`);
+        setTimeout(() => { if (!scene3D.isStroking && performance.now() > scene3D.petHoldUntil) catAudio.setPurr(false); }, 2200);
+      }
+    }
+
+    function changeTowerCount(delta) {
+      const cur = Number(state.towerCount || 1);
+      const maxT = getMaxAllowedTowers();
+      const next = cur + delta;
+
+      if (delta > 0 && next > maxT) {
+        if (maxT >= MAX_CAT_TOWERS) {
+          showToast(`🗼 캣타워는 최대 ${MAX_CAT_TOWERS}개까지 배치할 수 있어요!`);
+        } else {
+          showToast(`🐱 고양이를 1마리 더 추가하면 캣타워도 ${maxT + 1}개까지 늘릴 수 있어요!`);
+        }
+        return;
+      }
+      if (next < 1) return;
+
+      state.towerCount = next;
+      catAudio.unlock();
+      catAudio.playMeow(delta > 0 ? 'happy' : 'normal');
+      saveState();
+      renderAll();
+
+      if (delta > 0) {
+        const tip = (next >= 2 && (state.roomLevel || 1) < Math.min(4, next))
+          ? ' 방 크기도 넓혀보면 더 쾌적해요 🏠+'
+          : '';
+        showToast(`🗼 대형 캣타워 ${next}개 배치 완료!${tip}`);
+        showSpeech(`와! 캣타워가 ${next}개로 늘어났다냥~ 🐾`);
+      } else {
+        showToast(`🗼 캣타워를 ${next}개로 정리했어요.`);
+      }
+    }
+
+    function changeRoomLevel(delta) {
+      const cur = Number(state.roomLevel || 1);
+      const next = Math.max(1, Math.min(4, cur + delta));
+      if (next === cur) {
+        showToast(next >= 4 ? '🏠 이미 최고 단계인 대저택 캣룸이에요!' : '🏠 기본 크기(Lv.1)예요!');
+        return;
+      }
+      state.roomLevel = next;
+      // 방 크기 변경 시 부드럽게 새 시야로 리셋
+      scene3D.camAngleOffset = 0;
+      scene3D.camTiltOffset = 0;
+      catAudio.unlock();
+      catAudio.playMeow(delta > 0 ? 'chirp' : 'normal');
+      saveState();
+      renderAll();
+
+      const spec = getRoomSpec(next);
+      const extraDesc = spec.doubleWin ? ' (쌍둥이 파노라마 창문 오픈!)' : '';
+      showToast(`🏠 방 크기가 ${spec.short} · ${spec.name}으로 변경됐어요!${extraDesc}`);
+      if (delta > 0) {
+        showSpeech(`우와~ 방이 ${spec.name}으로 훨씬 넓어졌다냥!! ✨`);
+      }
     }
 
     function saveSettings() {
