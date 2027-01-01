@@ -1054,6 +1054,40 @@
       </div>
 
       <div class="card">
+        <div class="card-title">🎵 고양이 울음소리 설정</div>
+        <div id="soundStatusText" style="font-size:12px; color:var(--pastel-mint); margin-bottom:10px; line-height:1.4;">
+          📺 유튜브 쇼츠 소리 연결 준비 중... (행복한소리 야옹야옹 / 사랑해고양이)
+        </div>
+        <div class="cat-chips" style="margin-bottom:10px;">
+          <button type="button" class="chip" id="sndMode-youtube" onclick="setCatSoundMode('youtube')">📺 유튜브 소리</button>
+          <button type="button" class="chip" id="sndMode-custom" onclick="setCatSoundMode('custom')">📁 내 오디오 파일</button>
+          <button type="button" class="chip" id="sndMode-synth" onclick="setCatSoundMode('synth')">🎛️ 기본 야옹</button>
+        </div>
+        <div class="form-row">
+          <label>유튜브 / 쇼츠 링크</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="setYtSoundUrl" class="input" placeholder="https://www.youtube.com/shorts/isS70JiGc5w" />
+            <button type="button" class="btn btn-mint" style="width:auto; padding:8px 12px; font-size:12px; white-space:nowrap;" onclick="applyYoutubeSoundUrl()">적용</button>
+          </div>
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label>재생 시작 초 (초)</label>
+            <input type="number" id="setSoundStartSec" class="input" min="0" max="60" step="0.5" value="0" onchange="updateSoundTiming()" />
+          </div>
+          <div>
+            <label>한 번 재생 길이 (초)</label>
+            <input type="number" id="setSoundClipSec" class="input" min="0.5" max="5" step="0.1" value="1.8" onchange="updateSoundTiming()" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="btn btn-primary" style="font-size:13px;" onclick="testCatSoundNow()">🔊 소리 테스트</button>
+          <button type="button" class="btn btn-ghost" style="font-size:13px;" onclick="document.getElementById('customAudioFile').click()">📁 MP3/WAV 업로드</button>
+          <input type="file" id="customAudioFile" accept="audio/*" style="display:none;" onchange="handleCustomAudioUpload(event)" />
+        </div>
+      </div>
+
+      <div class="card">
         <div class="card-title">🧪 3D 모션 & 시뮬레이션 테스트</div>
         <p style="font-size:12px; color:var(--muted); margin:0 0 10px;">
           3D 고양이가 방구석으로 걸어가 벽을 보고 꼬리를 탁탁 흔들거나, 거미줄이 생기는 모션을 바로 확인해 보세요.
@@ -1087,6 +1121,11 @@
       <button class="nav-btn" onclick="switchTab('shop', this)"><span class="ico">🛍️</span><span>상점</span></button>
       <button class="nav-btn" onclick="switchTab('settings', this)"><span class="ico">⚙️</span><span>설정</span></button>
     </nav>
+  </div>
+
+  <!-- 공식 YouTube IFrame Player API 오디오 호스트 (최소 200x200 규격 유지, 화면 밖 배치) -->
+  <div id="ytCatSoundWrap" style="position:fixed; left:-420px; bottom:0; width:220px; height:220px; opacity:0.001; pointer-events:none; overflow:hidden; z-index:-1;" aria-hidden="true">
+    <div id="ytCatSoundHost"></div>
   </div>
 
   <!-- 입양(온보딩) 모달 -->
@@ -1251,6 +1290,15 @@
         extraCats: [],    // 사용자가 따로 추가한 고양이들 [{ id, name, breedId }]
         towerCount: 1,    // 1 ~ Math.min(4, 1 + extraCats.length)
         roomLevel: 1,     // 1 ~ 4 방 크기 단계
+        soundConfig: {
+          mode: 'youtube', // 'youtube' | 'custom' | 'synth'
+          youtubeId: 'isS70JiGc5w',
+          youtubeUrl: 'https://www.youtube.com/shorts/isS70JiGc5w',
+          youtubeTitle: '행복한소리 야옹야옹 / 사랑해고양이 (강이)',
+          startSec: 0,
+          clipSec: 1.8,
+          customFileName: ''
+        },
         graduatedCats: [],
         ownedItems: ['win_default', 'toy_feather', 'theme_cozy', 'tower_basic', 'prop_rug', 'prop_plant'],
         equipped: {
@@ -1330,14 +1378,20 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return getDefaultState();
-        const merged = Object.assign(getDefaultState(), JSON.parse(raw));
-        if (!Array.isArray(merged.ownedItems)) merged.ownedItems = getDefaultState().ownedItems;
+        const def = getDefaultState();
+        const merged = Object.assign(def, JSON.parse(raw));
+        if (!Array.isArray(merged.ownedItems)) merged.ownedItems = def.ownedItems;
         if (!merged.ownedItems.includes('prop_rug')) merged.ownedItems.push('prop_rug');
         if (!Array.isArray(merged.equippedProps)) merged.equippedProps = ['prop_rug'];
         if (!Array.isArray(merged.extraCats)) merged.extraCats = [];
         const maxT = Math.max(1, Math.min(MAX_CAT_TOWERS, 1 + merged.extraCats.length));
         merged.towerCount = Math.max(1, Math.min(maxT, Number(merged.towerCount || 1)));
         merged.roomLevel = Math.max(1, Math.min(4, Number(merged.roomLevel || 1)));
+        merged.soundConfig = Object.assign({}, def.soundConfig, merged.soundConfig || {});
+        if (!merged.soundConfig.youtubeId) {
+          merged.soundConfig.youtubeId = 'isS70JiGc5w';
+          merged.soundConfig.youtubeUrl = 'https://www.youtube.com/shorts/isS70JiGc5w';
+        }
         if (!merged.activeCat.startDate) merged.activeCat.startDate = getTodayStr();
         if (!merged.activeCat.endDate) merged.activeCat.endDate = addDaysStr(merged.activeCat.startDate, Math.max(0, (merged.activeCat.targetDays || 30) - 1));
         if (merged.onboarded && !merged.initialBreedId) {
@@ -2637,8 +2691,65 @@
     };
 
     /* =========================================================
-       실사 고양이 사운드 엔진 (Web Audio 포먼트 '야옹' + 26Hz 호흡 '그르릉')
+       고양이 사운드 엔진 (공식 YouTube IFrame 쇼츠 소리 + MP3 업로드 + Web Audio 폴백 & 26Hz 그르릉)
        ========================================================= */
+    function parseYoutubeVideoId(input) {
+      if (!input) return null;
+      const s = String(input).trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      const patterns = [
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+        /[?&]v=([a-zA-Z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const m = s.match(re);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
+
+    const catSoundDB = {
+      dbName: 'nyang_cat_sound_db',
+      storeName: 'audio',
+      open() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unsupported'));
+          const req = indexedDB.open(this.dbName, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(this.storeName)) {
+              req.result.createObjectStore(this.storeName);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async save(name, arrayBuffer) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).put({ name, buffer: arrayBuffer }, 'custom_meow');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      async load() {
+        try {
+          const db = await this.open();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(this.storeName, 'readonly');
+            const req = tx.objectStore(this.storeName).get('custom_meow');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (e) {
+          return null;
+        }
+      }
+    };
+
     const catAudio = {
       ctx: null,
       enabled: true,
@@ -2646,6 +2757,19 @@
       purrActive: false,
       purrNodes: null,
       lastMeowAt: 0,
+
+      // 공식 YouTube IFrame Player 상태 (기본: https://www.youtube.com/shorts/isS70JiGc5w)
+      ytApiRequested: false,
+      ytPlayer: null,
+      ytReady: false,
+      ytError: null,
+      ytStopTimer: null,
+      ytPlayStep: 0,
+      ytLoadedVideoId: null,
+
+      // 커스텀 업로드 오디오 버퍼
+      customRawBuffer: null,
+      customAudioBuffer: null,
 
       ensureContext() {
         if (!this.enabled) return null;
@@ -2656,10 +2780,14 @@
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume().then(() => {
-            if (this.ctx && this.ctx.state === 'running') this.unlocked = true;
+            if (this.ctx && this.ctx.state === 'running') {
+              this.unlocked = true;
+              this.decodePendingCustomAudio();
+            }
           }).catch(() => {});
         }
         this.unlocked = (this.ctx.state === 'running');
+        if (this.unlocked) this.decodePendingCustomAudio();
         return this.ctx;
       },
 
@@ -2668,13 +2796,211 @@
         if (ctx && ctx.state === 'running') {
           this.unlocked = true;
         }
+        this.initYouTubePlayer();
+      },
+
+      async initSavedCustomAudio() {
+        const saved = await catSoundDB.load();
+        if (saved && saved.buffer) {
+          this.customRawBuffer = saved.buffer;
+          if (state.soundConfig && !state.soundConfig.customFileName && saved.name) {
+            state.soundConfig.customFileName = saved.name;
+          }
+          this.decodePendingCustomAudio();
+        }
+        if (typeof renderSoundSettingsUI === 'function') renderSoundSettingsUI();
+      },
+
+      decodePendingCustomAudio() {
+        if (!this.customRawBuffer || this.customAudioBuffer || !this.ctx) return;
+        const copy = this.customRawBuffer.slice(0);
+        this.ctx.decodeAudioData(copy).then(buf => {
+          this.customAudioBuffer = buf;
+          if (typeof renderSoundSettingsUI === 'function') renderSoundSettingsUI();
+        }).catch(() => {});
+      },
+
+      initYouTubePlayer() {
+        const cfg = state.soundConfig || {};
+        const vid = cfg.youtubeId || 'isS70JiGc5w';
+        if (window.location.protocol === 'file:') {
+          this.ytError = 'file_protocol';
+          if (typeof renderSoundSettingsUI === 'function') renderSoundSettingsUI();
+          return;
+        }
+        if (this.ytPlayer && this.ytReady) {
+          if (this.ytLoadedVideoId !== vid) {
+            this.ytError = null;
+            this.ytLoadedVideoId = vid;
+            try { this.ytPlayer.cueVideoById(vid); } catch (e) {}
+          }
+          return;
+        }
+        if (window.YT && window.YT.Player) {
+          this.createYTPlayerInstance(vid);
+          return;
+        }
+        if (!this.ytApiRequested) {
+          this.ytApiRequested = true;
+          const prevReady = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = () => {
+            if (typeof prevReady === 'function') try { prevReady(); } catch (e) {}
+            const curVid = (state.soundConfig && state.soundConfig.youtubeId) || 'isS70JiGc5w';
+            this.createYTPlayerInstance(curVid);
+          };
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          tag.async = true;
+          tag.onerror = () => {
+            this.ytError = 'network_offline';
+            if (typeof renderSoundSettingsUI === 'function') renderSoundSettingsUI();
+          };
+          document.head.appendChild(tag);
+        }
+      },
+
+      createYTPlayerInstance(videoId) {
+        if (this.ytPlayer) return;
+        const host = document.getElementById('ytCatSoundHost');
+        if (!host || !window.YT || !window.YT.Player) return;
+        this.ytLoadedVideoId = videoId;
+        const playerVars = {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0
+        };
+        if (window.location.origin && window.location.origin !== 'null' && window.location.protocol.startsWith('http')) {
+          playerVars.origin = window.location.origin;
+        }
+        try {
+          this.ytPlayer = new window.YT.Player('ytCatSoundHost', {
+            width: '220',
+            height: '220',
+            videoId,
+            playerVars,
+            events: {
+              onReady: () => {
+                this.ytReady = true;
+                this.ytError = null;
+                try {
+                  const ifr = this.ytPlayer.getIframe && this.ytPlayer.getIframe();
+                  if (ifr) ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+                  this.ytPlayer.setVolume(100);
+                } catch (e) {}
+                if (typeof renderSoundSettingsUI === 'function') renderSoundSettingsUI();
+              },
+              onError: (ev) => {
+                const code = (ev && ev.data !== undefined) ? ev.data : 'unknown';
+                this.ytError = 'yt_code_' + code;
+                clearTimeout(this.ytStopTimer);
+                this.ytStopTimer = null;
+                if (typeof renderSoundSettingsUI === 'function') renderSoundSettingsUI();
+                // 방금 야옹 재생을 요청했다가 유튜브 임베드가 차단(101/150/153 등)된 경우 무음이 되지 않도록 즉시 폴백 재생
+                const nowMs = performance.now();
+                if (this.enabled && this.lastYtAttemptAt && (nowMs - this.lastYtAttemptAt) < 2500) {
+                  this.lastYtAttemptAt = 0;
+                  const st = this.lastYtStyle || 'normal';
+                  if (!(this.customAudioBuffer && this.playCustomAudioMeow(st, nowMs))) {
+                    this.playSynthMeow(st, false);
+                  }
+                }
+              }
+            }
+          });
+        } catch (e) {
+          this.ytError = 'init_failed';
+        }
+      },
+
+      stopYouTubeMeow() {
+        clearTimeout(this.ytStopTimer);
+        this.ytStopTimer = null;
+        if (this.ytPlayer && this.ytReady) {
+          try { this.ytPlayer.pauseVideo(); } catch (e) {}
+        }
+      },
+
+      playYouTubeMeow(style, nowMs) {
+        if (!this.ytPlayer || !this.ytReady || this.ytError) return false;
+        const cfg = state.soundConfig || {};
+        const baseStart = Math.max(0, Number(cfg.startSec || 0));
+        const baseClip = Math.max(0.5, Math.min(5.0, Number(cfg.clipSec || 1.8)));
+        const isChirp = (style === 'chirp' || style === 'jump');
+        const clipSec = isChirp ? Math.min(1.15, baseClip) : baseClip;
+
+        let dur = 0;
+        try { dur = Number(this.ytPlayer.getDuration() || 0); } catch (e) {}
+
+        // 쇼츠 영상 길이가 충분하면 클릭마다 살짝 다른 야옹 구간을 자연스럽게 순환 재생
+        const offsets = [0, 1.8, 3.6];
+        let seekToSec = baseStart;
+        if (dur > baseStart + clipSec + 2.2) {
+          const extra = offsets[this.ytPlayStep % offsets.length];
+          if (baseStart + extra + clipSec <= dur - 0.2) seekToSec = baseStart + extra;
+        }
+        this.ytPlayStep += 1;
+        this.lastYtAttemptAt = nowMs;
+        this.lastYtStyle = style;
+
+        try {
+          clearTimeout(this.ytStopTimer);
+          this.ytPlayer.unMute();
+          this.ytPlayer.setVolume(100);
+          this.ytPlayer.seekTo(seekToSec, true);
+          this.ytPlayer.playVideo();
+
+          // 도트 고양이 입모양 립싱크 동기화
+          scene3D.meowStartAt = nowMs;
+          scene3D.meowUntil = nowMs + Math.min(950, clipSec * 650);
+
+          this.ytStopTimer = setTimeout(() => {
+            try { if (this.ytPlayer) this.ytPlayer.pauseVideo(); } catch (e) {}
+          }, Math.round(clipSec * 1000));
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+
+      playCustomAudioMeow(style, nowMs) {
+        const ctx = this.ensureContext();
+        if (!ctx || ctx.state !== 'running' || !this.customAudioBuffer) return false;
+        const cfg = state.soundConfig || {};
+        const buf = this.customAudioBuffer;
+        const startSec = Math.max(0, Math.min(Math.max(0, buf.duration - 0.25), Number(cfg.startSec || 0)));
+        const maxDur = Math.max(0.2, buf.duration - startSec);
+        const clipSec = Math.min(maxDur, Math.max(0.4, Number(cfg.clipSec || 1.8)));
+
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const isChirp = (style === 'chirp' || style === 'jump');
+        src.playbackRate.value = isChirp ? (1.06 + Math.random() * 0.05) : (0.97 + Math.random() * 0.06);
+
+        const gain = ctx.createGain();
+        const t0 = ctx.currentTime + 0.01;
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(0.95, t0 + 0.025);
+        gain.gain.setValueAtTime(0.95, t0 + Math.max(0.05, clipSec - 0.08));
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + clipSec);
+
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(t0, startSec, clipSec + 0.02);
+
+        scene3D.meowStartAt = nowMs;
+        scene3D.meowUntil = nowMs + Math.min(900, clipSec * 750);
+        return true;
       },
 
       makeNoiseBuffer(ctx, seconds = 2.0) {
         const len = Math.floor(ctx.sampleRate * seconds);
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const data = buf.getChannelData(0);
-        // 따뜻한 브라운/핑크 노이즈 (목울림·숨소리 질감)
         let b0 = 0, b1 = 0, b2 = 0;
         for (let i = 0; i < len; i++) {
           const w = Math.random() * 2 - 1;
@@ -2686,11 +3012,36 @@
         return buf;
       },
 
-      /* --- 실제 고양이 성도 포먼트(F1/F2) 기반 '야옹~ / 브르륫!' 합성 --- */
+      /* --- 고양이 울음소리 통합 재생 (유튜브 쇼츠 / 커스텀 오디오 / 기본 내장 폴백) --- */
       playMeow(style = 'normal', _retried = false) {
         if (!this.enabled) return;
         const nowMs = performance.now();
         if (nowMs - this.lastMeowAt < 420) return;
+
+        const mode = (state.soundConfig && state.soundConfig.mode) || 'youtube';
+
+        // 1. 커스텀 업로드 오디오 파일 우선 재생
+        if (mode === 'custom' && this.customAudioBuffer) {
+          this.lastMeowAt = nowMs;
+          if (this.playCustomAudioMeow(style, nowMs)) return;
+        }
+
+        // 2. 공식 YouTube IFrame 쇼츠 소리 (기본: isS70JiGc5w)
+        if (mode === 'youtube') {
+          this.initYouTubePlayer();
+          if (this.ytReady && !this.ytError && this.ytPlayer) {
+            this.lastMeowAt = nowMs;
+            if (this.playYouTubeMeow(style, nowMs)) return;
+          }
+        }
+
+        // 3. 오프라인 / file:// / 기본 모드일 때 자동 Web Audio 포먼트 폴백
+        this.playSynthMeow(style, _retried);
+      },
+
+      /* --- 기본 내장 Web Audio 성도 포먼트(F1/F2) 기반 '야옹~ / 브르륫!' 합성 --- */
+      playSynthMeow(style = 'normal', _retried = false) {
+        const nowMs = performance.now();
         const ctx = this.ensureContext();
         if (!ctx) return;
         if (ctx.state !== 'running') {
@@ -2698,7 +3049,7 @@
             ctx.resume().then(() => {
               if (this.ctx && this.ctx.state === 'running') {
                 this.unlocked = true;
-                this.playMeow(style, true);
+                this.playSynthMeow(style, true);
               }
             }).catch(() => {});
           }
@@ -2708,7 +3059,6 @@
 
         const t0 = ctx.currentTime + 0.01;
         const stage = (typeof getGrowthInfo === 'function') ? getGrowthInfo().stage : 1;
-        // 아기 고양이는 맑고 높은 톤, 성묘는 부드럽고 따뜻한 톤
         const stagePitch = [1.24, 1.12, 1.0, 0.88][Math.min(3, Math.max(0, stage - 1))];
         const jitter = 0.94 + Math.random() * 0.12;
         const baseF0 = 520 * stagePitch * jitter;
@@ -2718,11 +3068,9 @@
         const isSulky = (style === 'sulky');
         const dur = isChirp ? 0.27 : (isSulky ? 0.66 : (isHappy ? 0.48 : 0.54));
 
-        // 3D 고양이 턱·입 애니메이션과 정확한 립싱크!
         scene3D.meowStartAt = nowMs;
         scene3D.meowUntil = nowMs + dur * 1000;
 
-        // 1. 성대 음원 (부드러운 톱니파 + 삼각파 배음 + 미세 비브라토/트릴)
         const osc1 = ctx.createOscillator();
         osc1.type = 'sawtooth';
         const osc2 = ctx.createOscillator();
@@ -2739,7 +3087,6 @@
         vibGain.connect(osc1.frequency);
         vibGain.connect(osc2.frequency);
 
-        // 고양이 억양 피치 곡선 ("미-야~옹" / "브르륫!")
         if (isChirp) {
           osc1.frequency.setValueAtTime(baseF0 * 0.82, t0);
           osc1.frequency.exponentialRampToValueAtTime(baseF0 * 1.38, t0 + dur * 0.78);
@@ -2760,7 +3107,6 @@
           osc1.frequency.exponentialRampToValueAtTime(baseF0 * 0.76, t0 + dur);
         }
 
-        // osc2는 한 옥타브 위 감미로운 하모닉으로 부드러운 고양이 음색 형성
         osc2.frequency.setValueAtTime(osc1.frequency.value * 2.0, t0);
         if (isChirp) {
           osc2.frequency.exponentialRampToValueAtTime(baseF0 * 2.76, t0 + dur * 0.78);
@@ -2776,7 +3122,6 @@
         osc1.connect(g1); g1.connect(oscMix);
         osc2.connect(g2); g2.connect(oscMix);
 
-        // 미세한 숨결 노이즈 추가
         const breathSrc = ctx.createBufferSource();
         breathSrc.buffer = this.makeNoiseBuffer(ctx, 0.8);
         const breathFilter = ctx.createBiquadFilter();
@@ -2789,7 +3134,6 @@
         breathFilter.connect(breathGain);
         breathGain.connect(oscMix);
 
-        // 2. 모음 포먼트 필터 (야 "e/a" -> 옹 "o/u" 스윕)
         const f1 = ctx.createBiquadFilter();
         f1.type = 'bandpass';
         f1.Q.value = 4.0;
@@ -2810,7 +3154,6 @@
         oscMix.connect(f1); f1.connect(f1Gain);
         oscMix.connect(f2); f2.connect(f2Gain);
 
-        // 부드러운 최종 로우패스 + 자연스러운 어택/디케이 엔벨로프
         const masterLP = ctx.createBiquadFilter();
         masterLP.type = 'lowpass';
         masterLP.frequency.value = 2850;
@@ -2841,7 +3184,6 @@
       initPurrGraph(ctx) {
         if (this.purrNodes) return this.purrNodes;
 
-        // 1. 26Hz 고양이 성대 펄스 진동 (실제 고양이 골골송 주파수 25~28Hz)
         const pulseOsc = ctx.createOscillator();
         pulseOsc.type = 'sawtooth';
         pulseOsc.frequency.value = 26.0;
@@ -2854,7 +3196,6 @@
         pulseOsc.connect(pulseLP);
         pulseLP.connect(pulseGain);
 
-        // 2. 따뜻한 가슴 공명 저음 (52Hz + 78Hz)
         const chestOsc = ctx.createOscillator();
         chestOsc.type = 'triangle';
         chestOsc.frequency.value = 52.0;
@@ -2862,7 +3203,6 @@
         chestGain.gain.value = 0.22;
         chestOsc.connect(chestGain);
 
-        // 3. 26Hz로 진폭 변조된 포근한 목울림 노이즈 (그르르르~ 텍스처!)
         const noiseSrc = ctx.createBufferSource();
         noiseSrc.buffer = this.makeNoiseBuffer(ctx, 3.0);
         noiseSrc.loop = true;
@@ -2886,7 +3226,6 @@
         noiseSrc.connect(noiseBP);
         noiseBP.connect(noiseModGain);
 
-        // 4. 숨 들이마시고 내쉬는 호흡 주기(약 2.6초)에 맞춘 부드러운 강약 물결
         const breathGain = ctx.createGain();
         breathGain.gain.value = 0.72;
         const breathLfo = ctx.createOscillator();
@@ -2897,7 +3236,6 @@
         breathLfo.connect(breathDepth);
         breathDepth.connect(breathGain.gain);
 
-        // 5. 최종 부드러운 로우패스 + 마스터 페이드 게인
         const outLP = ctx.createBiquadFilter();
         outLP.type = 'lowpass';
         outLP.frequency.value = 270;
@@ -2950,14 +3288,15 @@
       if (catAudio.enabled) {
         catAudio.unlock();
         catAudio.playMeow('greeting');
-        showToast('고양이 소리(야옹·그르릉)를 켰어요 🔊');
+        showToast('고양이 소리(유튜브 야옹·그르릉)를 켰어요 🔊');
       } else {
+        catAudio.stopYouTubeMeow();
         catAudio.setPurr(false);
         showToast('고양이 소리를 껐어요 🔇');
       }
     }
 
-    // 첫 사용자 터치/클릭 시 브라우저 오디오 컨텍스트 자동 활성화
+    // 첫 사용자 터치/클릭 시 브라우저 오디오 컨텍스트 & 유튜브 사운드 플레이어 활성화
     ['pointerdown', 'keydown'].forEach(evt => {
       window.addEventListener(evt, () => catAudio.unlock(), { passive: true });
     });
@@ -7852,6 +8191,143 @@
       document.getElementById('setEndDate').value = state.activeCat.endDate || addDaysStr(getTodayStr(), 29);
       document.getElementById('setImpulseLimit').value = state.weeklyImpulseLimit;
       updatePeriodPreview('setStartDate', 'setEndDate', 'setDaysPreview');
+      renderSoundSettingsUI();
+    }
+
+    function renderSoundSettingsUI() {
+      const cfg = state.soundConfig || getDefaultState().soundConfig;
+      const mode = cfg.mode || 'youtube';
+      ['youtube', 'custom', 'synth'].forEach(m => {
+        const el = document.getElementById('sndMode-' + m);
+        if (el) el.classList.toggle('selected', mode === m);
+      });
+      const urlEl = document.getElementById('setYtSoundUrl');
+      if (urlEl && document.activeElement !== urlEl) {
+        urlEl.value = cfg.youtubeUrl || `https://www.youtube.com/shorts/${cfg.youtubeId || 'isS70JiGc5w'}`;
+      }
+      const startEl = document.getElementById('setSoundStartSec');
+      if (startEl && document.activeElement !== startEl) startEl.value = cfg.startSec ?? 0;
+      const clipEl = document.getElementById('setSoundClipSec');
+      if (clipEl && document.activeElement !== clipEl) clipEl.value = cfg.clipSec ?? 1.8;
+
+      const statusEl = document.getElementById('soundStatusText');
+      if (!statusEl) return;
+      if (mode === 'custom') {
+        if (catAudio.customAudioBuffer || catAudio.customRawBuffer) {
+          statusEl.style.color = 'var(--pastel-mint)';
+          statusEl.textContent = `📁 커스텀 오디오 적용 중: ${cfg.customFileName || '업로드된 파일'} (오프라인 재생 가능)`;
+        } else {
+          statusEl.style.color = 'var(--pastel-yellow)';
+          statusEl.textContent = '📁 아직 업로드된 오디오 파일이 없어요. 아래 [MP3/WAV 업로드]를 눌러주세요.';
+        }
+      } else if (mode === 'synth') {
+        statusEl.style.color = 'var(--pastel-blue)';
+        statusEl.textContent = '🎛️ 기본 내장 야옹 소리 + 26Hz 그르릉 사용 중';
+      } else {
+        const titleHint = cfg.youtubeTitle ? ` · ${cfg.youtubeTitle}` : '';
+        if (catAudio.ytError === 'file_protocol') {
+          statusEl.style.color = 'var(--pastel-yellow)';
+          statusEl.textContent = `⚠️ 로컬 파일(file://)에서는 유튜브 임베드가 제한돼 기본 소리로 폴백돼요. MP3/WAV 파일을 업로드하거나 웹 서버로 열면 유튜브 쇼츠(${cfg.youtubeId}) 소리가 재생됩니다.`;
+        } else if (catAudio.ytError === 'yt_code_150' || catAudio.ytError === 'yt_code_101') {
+          statusEl.style.color = 'var(--pastel-yellow)';
+          statusEl.textContent = `⚠️ 이 쇼츠(${cfg.youtubeId})는 유튜브 임베드 재생 제한(오류 ${catAudio.ytError.replace('yt_code_', '')})이 걸려 있어 기본 소리로 자동 폴백 중이에요. 아래 [MP3/WAV 업로드]로 오디오 파일을 넣으면 100% 그대로 재생됩니다.`;
+        } else if (catAudio.ytError) {
+          statusEl.style.color = 'var(--pastel-yellow)';
+          statusEl.textContent = `⚠️ 유튜브 임베드 로드 제한(${catAudio.ytError}) → 기본 소리로 자동 폴백 중 (MP3 업로드로 대체 가능)`;
+        } else if (catAudio.ytReady) {
+          statusEl.style.color = 'var(--pastel-mint)';
+          statusEl.textContent = `📺 유튜브 쇼츠 연결됨 (${cfg.youtubeId}${titleHint})`;
+        } else {
+          statusEl.style.color = 'var(--muted)';
+          statusEl.textContent = `📺 유튜브 쇼츠 연결 중... (${cfg.youtubeId}${titleHint})`;
+        }
+      }
+    }
+
+    function setCatSoundMode(mode) {
+      if (!state.soundConfig) state.soundConfig = getDefaultState().soundConfig;
+      state.soundConfig.mode = mode;
+      catAudio.stopYouTubeMeow();
+      if (mode === 'youtube') catAudio.initYouTubePlayer();
+      saveState();
+      renderSoundSettingsUI();
+      showToast(mode === 'youtube' ? '📺 유튜브 쇼츠 고양이 소리로 전환했어요!' : (mode === 'custom' ? '📁 업로드한 오디오 파일 모드로 전환했어요!' : '🎛️ 기본 내장 야옹 소리로 전환했어요!'));
+    }
+
+    function applyYoutubeSoundUrl() {
+      const raw = (document.getElementById('setYtSoundUrl').value || '').trim();
+      const vid = parseYoutubeVideoId(raw);
+      if (!vid) {
+        showToast('올바른 유튜브 또는 쇼츠 링크를 입력해 주세요.');
+        return;
+      }
+      if (!state.soundConfig) state.soundConfig = getDefaultState().soundConfig;
+      state.soundConfig.mode = 'youtube';
+      state.soundConfig.youtubeId = vid;
+      state.soundConfig.youtubeUrl = raw;
+      state.soundConfig.youtubeTitle = vid === 'isS70JiGc5w' ? '행복한소리 야옹야옹 / 사랑해고양이 (강이)' : '사용자 지정 유튜브 소리';
+      catAudio.ytError = null;
+      catAudio.ytPlayStep = 0;
+      catAudio.initYouTubePlayer();
+      if (catAudio.ytPlayer && catAudio.ytReady) {
+        try {
+          catAudio.ytLoadedVideoId = vid;
+          catAudio.ytPlayer.cueVideoById(vid);
+        } catch (e) {}
+      }
+      saveState();
+      renderSoundSettingsUI();
+      showToast(`📺 유튜브 소리(${vid})가 적용됐어요! [소리 테스트]를 눌러 들어보세요.`);
+    }
+
+    function updateSoundTiming() {
+      if (!state.soundConfig) state.soundConfig = getDefaultState().soundConfig;
+      const s = parseFloat(document.getElementById('setSoundStartSec').value);
+      const c = parseFloat(document.getElementById('setSoundClipSec').value);
+      state.soundConfig.startSec = (!isNaN(s) && s >= 0) ? Math.min(60, s) : 0;
+      state.soundConfig.clipSec = (!isNaN(c) && c >= 0.4) ? Math.min(5, c) : 1.8;
+      saveState();
+    }
+
+    function testCatSoundNow() {
+      catAudio.enabled = true;
+      catAudio.lastMeowAt = 0;
+      catAudio.unlock();
+      catAudio.playMeow('happy');
+      renderRoom();
+      renderSoundSettingsUI();
+      showToast('🔊 고양이 울음소리를 재생했어요!');
+    }
+
+    function handleCustomAudioUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const buf = reader.result;
+          catAudio.customRawBuffer = buf;
+          catAudio.customAudioBuffer = null;
+          if (!state.soundConfig) state.soundConfig = getDefaultState().soundConfig;
+          state.soundConfig.mode = 'custom';
+          state.soundConfig.customFileName = file.name;
+          await catSoundDB.save(file.name, buf).catch(() => {});
+          const ctx = catAudio.ensureContext();
+          if (ctx) {
+            const decoded = await ctx.decodeAudioData(buf.slice(0));
+            catAudio.customAudioBuffer = decoded;
+          }
+          saveState();
+          renderSoundSettingsUI();
+          catAudio.lastMeowAt = 0;
+          catAudio.playMeow('happy');
+          showToast(`📁 "${file.name}" 고양이 소리로 적용됐어요! 🔊`);
+        } catch (err) {
+          showToast('오디오 파일을 디코딩할 수 없어요. MP3/WAV/M4A 파일을 선택해 주세요.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
     }
 
     /* =========================================================
@@ -8360,6 +8836,8 @@
     processDailyCheck();
     init3DScene();
     renderAll();
+    catAudio.initYouTubePlayer();
+    catAudio.initSavedCustomAudio();
     startAutoPoseCycle();
     if (!state.onboarded) {
       openAdoptModal(false);
